@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang='en' data-theme='sunflower'>
+<head>
+<meta charset="utf-8">
+<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap'>
+<title>Network Builder</title>
+<meta name="claude:search" content="Includes save and load, practice networks and an admin monitor. A simple network topology builder, similar to Cisco Packet Tracer but minimal. Place switches, routers, computers and phones on a canvas, then connect them with wired or wireless links. Drag devices, rename them, and delete devices or links. Routers hand out IP addresses by DHCP, or IPs can be set manually. Click a computer to open a simulated screen with a terminal (ping), firewall, settings and a browser with mail. It runs inside a retro mini PC with a pixel-art Windows-style desktop, a help app and colour themes.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-database-compat.js"></script>
+<script>
+/* ============ PASTE YOUR FIREBASE CONFIG HERE (see SETUP.md, step 3) ============
+   Firebase console > Project settings > Your apps > Web app > Config.
+   Replace every PASTE_... value. Leave the rest of the file alone. */
+window.NB_FIREBASE_CONFIG = {
+  "apiKey": "AIzaSyBny3GNfZ8KbSzhY0p9IVLF4p43yvbsNUU",
+  "authDomain": "paperweb-5c2ad.firebaseapp.com",
+  "databaseURL": "https://paperweb-5c2ad-default-rtdb.firebaseio.com",
+  "projectId": "paperweb-5c2ad",
+  "appId": "1:379920636627:web:5eb422a9c8a005e9261226"
+};
+/* ================================================================================ */
+</script>
+<style>
+:root{
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f4f6fa;--surface:#ffffff;--text:#1b2330;--muted:#677489;--border:#d5dbe6;--grid:#e3e8f0;--accent:#2563eb;
+  --router:#3b82f6;--switch:#10b981;--computer:#8b5cf6;--phone:#f59e0b;--wire:#475569;--wifi:#0ea5e9;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#0f141c;--surface:#1a212d;--text:#e6ebf3;--muted:#93a0b5;--border:#2b3647;--grid:#1c2431;--accent:#60a5fa;--wire:#9fb0c7;--wifi:#38bdf8}
+}
+:root[data-theme="dark"]{--bg:#0f141c;--surface:#1a212d;--text:#e6ebf3;--muted:#93a0b5;--border:#2b3647;--grid:#1c2431;--accent:#60a5fa;--wire:#9fb0c7;--wifi:#38bdf8}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*:before,*:after{box-sizing:border-box}
+body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+.bar{display:flex;gap:6px;padding:8px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;align-items:center}
+.bar .sp{flex:1}
+.btn{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:62px;padding:6px 8px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;cursor:pointer;flex:none}
+.btn svg{width:30px;height:30px}
+.btn.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;color:var(--accent)}
+.btn:active{transform:scale(.97)}
+.sep{width:1px;align-self:stretch;background:var(--border);flex:none;margin:0 2px}
+#wrap{position:relative;min-height:0;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
+svg#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.node{cursor:grab}
+.lbl{fill:var(--text);font-size:12px;text-anchor:middle;font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.foot{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 10px;background:var(--surface);border-top:1px solid var(--border);color:var(--muted);font-size:12px}
+.foot input{font:inherit;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);width:140px}
+.foot button{font:inherit;padding:5px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);cursor:pointer}
+.foot button.danger{color:#dc2626;border-color:#dc2626}
+.lg{display:inline-flex;align-items:center;gap:5px}
+.ip{fill:var(--muted);font-size:11px;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:ui-monospace,Menlo,Consolas,monospace;pointer-events:none}
+.foot select{font:inherit;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text)}
+#cfg input{width:130px}
+#cfg{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+#cfg input[type=checkbox]{width:auto}
+#os{position:fixed;inset:0;z-index:50;background:rgba(5,8,14,.75);display:flex;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px))}
+#os[hidden]{display:none}
+.mon{width:min(100%,900px);height:min(100%,620px);display:flex;flex-direction:column;border:7px solid #1c1f26;border-radius:16px;overflow:hidden;background:#0b1220;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.tb{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#1f2937;color:#e5e7eb;font-size:13px}
+.tb button,.wt button,.task button{font:inherit;border:1px solid #374151;background:#111827;color:#e5e7eb;border-radius:6px;padding:3px 10px;cursor:pointer}
+.task{display:flex;gap:6px;padding:6px;background:#111827;overflow-x:auto}
+.task button.on{background:#2563eb;border-color:#2563eb}
+.desk{position:relative;flex:1;min-height:0;background:linear-gradient(135deg,#1e3a8a,#0e7490);display:flex;flex-wrap:wrap;gap:14px;padding:16px;align-content:flex-start}
+.ico{width:84px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:0;background:transparent;color:#fff;font:inherit;font-size:12px;cursor:pointer;border-radius:10px}
+.ico:hover{background:rgba(255,255,255,.15)}
+.ico span{font-size:30px;line-height:1}
+.win{position:absolute;inset:8px;background:var(--surface);color:var(--text);border-radius:10px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.wt{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#374151;color:#fff;font-size:13px}
+.wb{flex:1;min-height:0;overflow:auto;padding:10px;font-size:13px}
+.wb.tw{overflow:hidden}
+.wb input,.wb select,.wb textarea{font:inherit;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);max-width:100%}
+.wb button{font:inherit;padding:5px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);cursor:pointer}
+.wb button.on{border-color:var(--accent);color:var(--accent)}
+.wb h4{margin:12px 0 6px}
+.r{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.col{display:flex;flex-direction:column;gap:6px}
+.m{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.grid label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th,.tbl td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--border)}
+.term{background:#050a12;color:#6ee7a0;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:8px;height:calc(100% - 42px);overflow:auto;white-space:pre-wrap;border-radius:6px}
+.tin{display:flex;gap:6px;align-items:center;margin-top:6px}
+.tin input{flex:1}
+.mail pre{white-space:pre-wrap;margin:4px 0 8px;font:inherit}
+
+#chooser{position:absolute;display:none;transform:translate(-50%,-50%);background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px;gap:6px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:5;flex-direction:column;align-items:center}
+#chooser div{font-size:12px;color:var(--muted)}
+#chooser .row{display:flex;gap:6px}
+#chooser button{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer}
+#hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--muted);text-align:center;pointer-events:none;max-width:80%}
+
+/* ===== pastel retro ===== */
+html:root[data-theme]{color-scheme:light;--text:var(--ink);--surface:var(--paper);--border:var(--line);--accent:var(--a1);--wire:var(--ink);--wifi:var(--a2);--router:var(--ink);--switch:var(--ink);--computer:var(--ink);--phone:var(--ink)}
+html,body{height:100%}
+body{margin:0;display:flex;align-items:center;justify-content:center;background:var(--desk);overflow:hidden;font:15px/1.45 'JetBrains Mono',ui-monospace,monospace;color:var(--ink)}
+.pk{fill:var(--ink)}.ps{fill:var(--paper)}.pa{fill:var(--t1)}.pb{fill:var(--t2)}
+#pc{position:relative;width:min(100vw - 16px,1180px);height:min(100% - 16px,820px);display:flex;flex-direction:column;background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:8px 8px 0;box-shadow:6px 6px 0 rgba(70,48,79,.15)}
+#screen{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--desk);border:2px solid var(--line);border-radius:12px;overflow:hidden;isolation:isolate}
+#desktop{position:relative;flex:1;min-height:0}
+#desktop::before{content:'\2726\A\A      \2727\A  \2601';white-space:pre;position:absolute;left:14px;bottom:14px;font-size:30px;line-height:1.1;color:#fff;pointer-events:none}
+#icons{position:absolute;left:6px;top:8px;display:flex;flex-direction:column;gap:8px}
+.dico{width:104px;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;border-radius:10px;color:var(--ink);font:600 13px/1.3 'JetBrains Mono',monospace;cursor:pointer;padding:6px 2px}
+.dico:hover,.dico:focus-visible{background:rgba(255,255,255,.6)}
+.dico svg{width:44px;height:44px}
+.w95{position:absolute;left:116px;top:8px;right:8px;bottom:8px;display:flex;flex-direction:column;min-width:0;background:var(--paper);border:2px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:4px 4px 0 rgba(70,48,79,.18)}
+.w95[hidden],.w95.min{display:none}
+.w95.max,#w-net.max{inset:0}
+.wtitle{display:flex;align-items:center;gap:6px;padding:0 4px 0 12px;min-height:46px;flex:none;background:linear-gradient(90deg,var(--t1),var(--t2));border-bottom:2px solid var(--line);user-select:none}
+.wtitle b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wctl{display:flex}
+.wctl button{width:44px;height:44px;border:0;background:radial-gradient(circle,var(--paper) 13px,var(--line) 14px,var(--line) 15px,transparent 16px);color:var(--ink);font:700 13px 'JetBrains Mono',monospace;cursor:pointer;padding:0}
+.wbody{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.wbody.pad{display:block;padding:14px;overflow:auto}
+.pad h3{margin:0 0 8px;font-size:17px}
+.pad details{border:2px solid var(--line);border-radius:10px;margin:8px 0;background:var(--bg)}
+.pad summary{cursor:pointer;padding:10px 12px;font-weight:600}
+.pad p{margin:4px 12px 12px;max-width:70ch}
+.btn,.foot button,.wb button,#chooser button,#taskbar button,.tb button,.wt button,.task button,.thm,#start button{font:inherit;font-size:14px;min-height:44px;background:var(--paper);color:var(--ink);border:2px solid var(--line);border-radius:10px;cursor:pointer}
+.btn.on,.wb button.on,#taskbar .tk.on,.task button.on,.thm.on{background:var(--t2);border-color:var(--a1)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--a1);outline-offset:1px}
+.bar{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;padding:8px;flex:none;border-bottom:2px solid var(--line);overflow:visible}
+.bar .sep,.bar .sp{display:none}
+.btn{min-width:0;padding:4px 2px;font-size:13px}
+.btn svg{width:28px;height:28px}
+#wrap{flex:1 1 0;min-height:120px;background-color:var(--bg)}
+.foot{flex:none;max-height:38%;overflow:auto;border-top:2px solid var(--line);color:var(--ink);font-size:14px;background:var(--paper)}
+.foot input,.foot select,.wb input,.wb select,.wb textarea,#cfg input{font:inherit;font-size:16px;min-height:40px;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:8px;padding:4px 8px;max-width:100%}
+#cfg input[type=checkbox]{min-height:0;width:20px;height:20px}
+.foot button{padding:0 12px}
+.foot button.danger{color:#b3261e;border-color:#b3261e}
+.lbl{font-size:14px}.ip{font-size:12px}.m{font-size:14px}
+#hint{width:min(90%,420px);font-size:15px}
+#chooser{left:50%!important;top:auto!important;bottom:10px;transform:translateX(-50%);background:var(--paper);border:2px solid var(--line);width:max-content;max-width:96%}
+#chooser button{padding:0 10px}
+#os{position:absolute;inset:0;padding:0;background:var(--desk);z-index:20}
+.mon{width:100%;height:100%;border:0;border-radius:0;background:var(--paper);box-shadow:none}
+.tb,.wt{background:linear-gradient(90deg,var(--t1),var(--t2));color:var(--ink);font-size:14px;gap:8px}
+.tb button,.wt button{min-width:44px}
+.task{background:var(--paper);border-top:2px solid var(--line);flex:none}
+.task button{flex:1 0 auto;padding:0 8px}
+.desk{background:var(--desk);overflow:auto}
+.win{inset:6px;background:var(--paper)}
+.wb{font-size:14px}.wb button{padding:0 12px}
+.tbl{display:block;overflow-x:auto}
+.ico{color:var(--ink);font-size:14px;width:104px;text-shadow:none}
+.term{background:var(--bg);color:var(--ink);border:2px solid var(--line);font:14px/1.5 'JetBrains Mono',monospace;height:calc(100% - 52px);overflow-wrap:anywhere}
+.tin input{min-width:0}
+.thm{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0;padding:8px 12px;text-align:left}
+.arr{width:14px}.sw{display:inline-flex}.sw i{width:18px;height:18px;border:1px solid var(--ink)}
+#taskbar{display:flex;align-items:center;gap:6px;padding:5px;background:var(--paper);border-top:2px solid var(--line);position:relative;z-index:200}
+#taskbar button{display:flex;align-items:center;gap:6px;padding:0 12px;white-space:nowrap}
+#tasks{display:flex;gap:6px;min-width:0;overflow-x:auto}
+#clock{margin-left:auto;padding:0 6px}
+#start{position:absolute;left:5px;bottom:60px;z-index:300;width:240px;max-width:90%;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--paper);border:2px solid var(--line);border-radius:12px}
+#start[hidden]{display:none}
+#start button{display:flex;align-items:center;gap:8px;text-align:left;padding:0 10px}
+#pc.off #screen>*{visibility:hidden}
+#pc.off #screen{cursor:pointer}
+#pc.off #screen::before{content:'Screen off. Tap to turn on.';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
+#base{display:none}
+.lg svg{width:30px;height:8px}
+@media(max-width:640px),(max-height:500px){
+ #pc{width:100%;height:100%;border:0;border-radius:0;padding:0;box-shadow:none}
+ #screen{border:0;border-radius:0}
+ .w95{left:4px;right:4px;top:4px;bottom:4px}
+ .w95.max,#w-net.max{inset:0}
+ #desktop::before{display:none}
+ #taskbar .tk{font-size:0!important;min-width:48px;justify-content:center}
+}
+@media(max-width:640px){#wrap{min-height:210px}.foot{flex:0 1 auto;min-height:56px}.foot .lg{font-size:13px}.bar{padding:5px}.bar{grid-template-columns:repeat(5,minmax(0,1fr))}#icons{flex-direction:row;flex-wrap:wrap}}
+@media(max-height:500px){.wtitle{min-height:40px}.wctl button{height:40px}.bar{padding:4px}.btn svg{display:none}.foot{max-height:30%;padding:4px 8px}#wrap{min-height:70px}#taskbar{padding:2px}#start{max-height:80%;overflow:auto}}
+#thbody .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+#thbody .thm{margin:0}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));row-gap:18px;margin-top:10px}
+.slot{display:flex;justify-content:center;align-items:flex-end;border-bottom:10px solid var(--line);padding:0 4px}
+.book{width:100%;max-width:112px;height:140px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 4px 10px 12px;font:600 13px/1.25 'JetBrains Mono',monospace;color:var(--ink);background:var(--t1);border:2px solid var(--ink);border-radius:3px 8px 8px 3px;box-shadow:inset 8px 0 0 rgba(0,0,0,.16);cursor:pointer}
+.slot:nth-child(even) .book{background:var(--t2);height:130px}
+.book:hover{transform:translateY(-4px)}
+.book svg{width:44px;height:44px}
+.bhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.bhead h3{margin:0}
+.nav{font:600 14px 'JetBrains Mono',monospace;min-height:44px;padding:0 12px;background:var(--paper);color:var(--ink);border:2px solid var(--line);border-radius:10px;cursor:pointer}
+.nav:disabled{opacity:.4;cursor:default}
+.spread{display:grid;grid-template-columns:1fr 1fr;background:var(--line);gap:2px;border:6px solid var(--line);border-radius:12px}
+.page{background:var(--bg);padding:10px;text-align:center;min-width:0;min-height:230px}
+.page small{display:block;font-size:12px;opacity:.75}
+.page>svg{display:block;max-width:100%;height:auto;margin:14px auto}
+.page p{margin:6px auto;max-width:34ch}
+.turn{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
+@media(max-width:560px){.spread{grid-template-columns:1fr}.page{min-height:0}.page>svg{margin:8px auto}}
+
+/* ===== window chrome and themes ===== */
+html:root[data-theme=hazard]{--ink:#f6f1dc;--paper:#242424;--bg:#151515;--a1:#ffd43b;--a2:#ffd43b;--desk:#0b0b0b;--frame:#4a4a4a;--title:repeating-linear-gradient(135deg,#ffd43b 0 10px,#1a1a1a 10px 20px);--face:#333;--on:#ffd43b;--onink:#141414;--rad:0px;--grid:#262626;--line:#f6f1dc;--muted:#f6f1dc;--t1:#4a4a4a;--t2:#444}
+html:root[data-theme=hazard]{color-scheme:dark}
+html:root[data-theme=hazard] .foot button.danger{color:#ffa8a8}
+.w95,.sub .box,.mon,#chooser{border:2px solid var(--ink);border-radius:var(--rad);background:var(--paper);box-shadow:inset 2px 2px 0 rgba(255,255,255,.55),inset -2px -2px 0 rgba(0,0,0,.3),5px 5px 0 rgba(0,0,0,.35);overflow:hidden}
+.w95,.sub .box,.mon{border-color:var(--ink);padding:4px;background:var(--frame)}
+.wtitle,.sub .grab,.tb{background:var(--title);border:2px solid var(--ink);min-height:44px;padding:0 2px 0 6px;display:flex;align-items:center;gap:6px;justify-content:space-between;color:var(--ink)}
+.wtitle b,.grab b,#ostitle{flex:0 1 auto;margin-right:auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--paper);color:var(--ink);border:2px solid var(--ink);padding:1px 8px;font-weight:700}
+.wbody{background:var(--paper);border:2px solid var(--ink);border-top:0}
+.wctl button,.sub .x,.tb #osx{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:0;box-shadow:none;background:linear-gradient(var(--face),var(--face)) center/28px 28px no-repeat,linear-gradient(var(--ink),var(--ink)) center/32px 32px no-repeat;color:var(--ink);font:700 14px 'JetBrains Mono',monospace;cursor:pointer}
+.btn,.foot button,.wb button,#chooser button,#taskbar button,.task button,.thm,#start button,.nav,.sub button.danger{background:var(--face);color:var(--ink);border:2px solid var(--ink);border-radius:var(--rad);box-shadow:inset 2px 2px 0 rgba(255,255,255,.4),inset -2px -2px 0 rgba(0,0,0,.25),2px 2px 0 rgba(0,0,0,.3)}
+.btn:active,.wb button:active,.nav:active{transform:translate(2px,2px);box-shadow:none}
+.btn.on,.wb button.on,#taskbar .tk.on,.task button.on,.thm.on{background:var(--on);color:var(--onink);border-color:var(--ink)}
+.btn.on svg,.task button.on svg,#taskbar .tk.on svg{background:var(--face);border-radius:3px}
+.bar,#taskbar{background:var(--paper)}
+.foot{max-height:none;font-size:13px;padding:6px 10px}
+.foot input,.foot select,.wb input,.wb select,.wb textarea,#cfg input,#nm,#md{border:2px solid var(--ink);border-radius:var(--rad);background:var(--bg);color:var(--ink);box-shadow:inset 3px 3px 0 rgba(0,0,0,.18);font:16px 'JetBrains Mono',monospace;min-height:44px;padding:4px 10px;accent-color:var(--a1);max-width:100%}
+.sub{position:absolute;z-index:30;right:10px;width:min(320px,calc(100% - 20px));max-height:62%;display:flex}
+@media(max-width:640px){.sub .body{padding:8px;gap:6px}#insp,#cfg{gap:6px}}
+.sub[hidden]{display:none}
+.sub .box{display:flex;flex-direction:column;width:100%;min-height:0}
+.grab,.tb{cursor:move;touch-action:none;user-select:none;flex:none}
+.sub .body{background:var(--paper);border:2px solid var(--ink);border-top:0;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.grab svg{width:28px;height:28px;flex:none;background:var(--paper)}
+#insp{display:flex!important;flex-direction:column;gap:10px}
+#nm,#cfg,#cfg input:not([type=checkbox]),#md{width:100%}
+#cfg{display:flex;flex-direction:column;gap:10px}
+#cfg:empty{display:none}
+#cfg label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
+#cfg label.chk{flex-direction:row;align-items:center;gap:10px;min-height:44px}
+#info div{display:flex;gap:8px;padding:5px 0;border-top:2px dotted var(--ink);font-size:13px}
+#info div::before{content:'\25C6';color:var(--a1)}
+.sub button.danger{color:var(--a1);min-height:44px;display:flex;gap:8px;align-items:center;justify-content:center;font:600 14px 'JetBrains Mono',monospace;cursor:pointer}
+.sub button.danger svg{width:24px;height:24px}
+#netbody:has(#os:not([hidden])) #props{display:none}
+#os{inset:auto;left:50%;top:6px;transform:translateX(-50%);width:min(calc(100% - 16px),540px);height:min(calc(100% - 16px),580px);background:none;z-index:40}
+#os[hidden]{display:none}
+.mon{display:flex;flex-direction:column;width:100%;height:100%}
+.desk{background:var(--paper);border:2px solid var(--ink);border-width:0 2px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.desk>.wb{flex:1 0 100%;height:100%;min-height:0;padding:0}
+.term{height:calc(100% - 52px)}
+.task{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px;border:2px solid var(--ink);background:var(--paper);overflow:visible}
+.task button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;padding:4px 0;font-size:11px;min-height:52px}
+.task button svg{width:24px;height:24px}
+#chooser{padding:8px;z-index:35}
+@media(max-width:640px){#info{display:flex;flex-wrap:wrap;gap:4px}#info div{border:1px solid var(--ink);padding:2px 6px}#info div::before{content:none}#cfg label.chk{min-height:30px}.sub .body input:not([type=checkbox]),.sub .body select{min-height:40px}}
+.wb.tw{padding:4px!important}
+
+/* ===== themes, inputs, spacing ===== */
+html:root[data-theme=sunflower]{--ink:#2c3a63;--paper:#fbfaf0;--bg:#fff;--a1:#4a63a8;--a2:#4a63a8;--desk:#a9cbe8;--frame:#8fa6d8;--title:#fff;--face:#fff;--on:#c3d2f2;--onink:#1b2750;--rad:0px;--grid:#e7eefb;--line:#2c3a63;--muted:#2c3a63;--t1:#8fa6d8;--t2:#fbfaf0;--wall:radial-gradient(circle at 85% 20%,#8a5a2b 0 9px,#ffd95c 10px 24px,transparent 25px),linear-gradient(160deg,transparent 55%,#fbfaf0 55%);--ws:auto}
+html:root[data-theme=disk]{--ink:#2b2a2a;--paper:#faf3df;--bg:#fffdf4;--a1:#b8472f;--a2:#b8472f;--desk:#bfe6e2;--frame:#faf3df;--title:#faf3df;--face:#fffdf4;--on:#f6c6b4;--onink:#2b2a2a;--rad:10px;--grid:#ece6d2;--line:#2b2a2a;--muted:#2b2a2a;--t1:#faf3df;--t2:#faf3df;--wall:repeating-linear-gradient(150deg,transparent 0 90px,#f4ead0 90px 150px);--ws:auto}
+html:root[data-theme=hex]{--ink:#f8ecf2;--paper:#2b2a2b;--bg:#1f1e1f;--a1:#f4aacd;--a2:#f4aacd;--desk:#f3cdd9;--frame:#5d5859;--title:#5d5859;--face:#454243;--on:#f4aacd;--onink:#222;--rad:12px;--grid:#333;--line:#f8ecf2;--muted:#f8ecf2;--t1:#5d5859;--t2:#2b2a2b;--wall:conic-gradient(from 30deg,#f8dce4 0 60deg,transparent 0 180deg,#e9a9c0 0 240deg,transparent 0);--ws:70px 122px}
+html:root[data-theme=bookshop]{--ink:#191510;--paper:#fffbee;--bg:#fff;--a1:#8a5a00;--a2:#8a5a00;--desk:#f4ecd0;--frame:#fffbee;--title:linear-gradient(90deg,#cfe0a0,#ffd87a);--face:#fff;--on:#ffd87a;--onink:#191510;--rad:22px;--grid:#f6efd8;--line:#191510;--muted:#191510;--t1:#fffbee;--t2:#fffbee;--wall:radial-gradient(circle at 20% 80%,#ffe9a8 0 60px,transparent 61px);--ws:auto}
+html:root[data-theme=system]{--ink:#000;--paper:#fff;--bg:#fff;--a1:#000;--a2:#000;--desk:#bbb;--frame:#fff;--title:repeating-linear-gradient(0deg,#000 0 1px,#fff 1px 4px);--face:#fff;--on:#000;--onink:#fff;--rad:0px;--grid:#e4e4e4;--line:#000;--muted:#000;--t1:#fff;--t2:#fff;--wall:repeating-conic-gradient(#000 0 25%,#fff 0 50%);--ws:4px 4px}
+html:root[data-theme=orchard]{--ink:#33461f;--paper:#fbf4dc;--bg:#fffdf2;--a1:#a93d30;--a2:#a93d30;--desk:#d5e8bd;--frame:#9db56f;--title:radial-gradient(#c8d8a0 2px,#9db56f 3px);--face:#fffaea;--on:#cadd9f;--onink:#23330f;--rad:14px;--grid:#eef2d8;--line:#33461f;--muted:#33461f;--t1:#9db56f;--t2:#fbf4dc;--wall:repeating-linear-gradient(0deg,transparent 0 40px,#ffffff80 40px 60px),repeating-linear-gradient(90deg,transparent 0 40px,#ffffff80 40px 60px);--ws:auto}
+html:root[data-theme=blueprint]{--ink:#092052;--paper:#f5f4f0;--bg:#fff;--a1:#2f4f96;--a2:#2f4f96;--desk:#e2e5ec;--frame:#f5f4f0;--title:#f5f4f0;--face:#fff;--on:#4b5a85;--onink:#fff;--rad:0px;--grid:#e3e7f0;--line:#092052;--muted:#092052;--t1:#f5f4f0;--t2:#f5f4f0;--wall:linear-gradient(#09205222 1px,transparent 1px),linear-gradient(90deg,#09205222 1px,transparent 1px);--ws:32px 32px}
+html:root[data-theme=polar]{--ink:#f7f0ec;--paper:#282627;--bg:#1c1a1b;--a1:#ff949d;--a2:#ff949d;--desk:#1e1c1d;--frame:#a33f48;--title:#a33f48;--face:#3a3539;--on:#a33f48;--onink:#fff;--rad:16px;--grid:#2b2829;--line:#f7f0ec;--muted:#f7f0ec;--t1:#a33f48;--t2:#282627;--wall:radial-gradient(#ffffff99 1px,transparent 1.5px);--ws:38px 38px}
+html:root[data-theme=pretzel]{--ink:#1d2c6e;--paper:#fcf1dd;--bg:#fffaf0;--a1:#2945a8;--a2:#2945a8;--desk:#2945a8;--frame:#ffcc7a;--title:#f78660;--face:#fffaf0;--on:#2945a8;--onink:#fff;--rad:12px;--grid:#f6e8cc;--line:#1d2c6e;--muted:#1d2c6e;--t1:#ffcc7a;--t2:#fcf1dd;--wall:radial-gradient(circle,#ffcc7a 0 7px,transparent 8px);--ws:70px 70px}
+html:root[data-theme=uikit]{--ink:#111;--paper:#f0f0f0;--bg:#fff;--a1:#0067c0;--a2:#0067c0;--desk:#f4f6f8;--frame:#a0a0a0;--title:#0078d7;--face:#e8e6e2;--on:#0067c0;--onink:#fff;--rad:3px;--grid:#e8eaec;--line:#111;--muted:#111;--t1:#a0a0a0;--t2:#f0f0f0;--wall:repeating-linear-gradient(0deg,transparent 0 5px,#00000010 5px 6px);--ws:auto}
+html:root[data-theme=hex],html:root[data-theme=polar]{color-scheme:dark}
+html:root[data-theme=hex] .foot button.danger,html:root[data-theme=polar] .sub button.danger{color:#ffb4b4}
+html:root[data-theme=orchard] .wtitle,html:root[data-theme=orchard] .grab,html:root[data-theme=orchard] .tb{background-size:12px 12px}
+html:root[data-theme=disk] .wctl button,html:root[data-theme=disk] .sub .x,html:root[data-theme=disk] #osx,html:root[data-theme=hex] .wctl button,html:root[data-theme=hex] .sub .x,html:root[data-theme=hex] #osx{background:radial-gradient(circle,var(--face) 12px,var(--ink) 13px 15px,transparent 16px)}
+html:root[data-theme=uikit] :is(.w95,.sub .box,.mon,.btn,.wtitle,.grab,.tb){border-width:1px}
+#desktop{background:var(--desk);background-image:var(--wall,none);background-size:var(--ws,auto)}
+.dico{background:var(--paper);border:2px solid var(--ink);border-radius:var(--rad)}
+.ic{flex:none;vertical-align:-2px;shape-rendering:crispEdges}
+input:not([type=checkbox]),select,textarea{border-radius:0!important;border:2px solid var(--ink)!important;background-color:var(--bg)!important;box-shadow:inset 3px 3px 0 rgba(0,0,0,.28),2px 2px 0 var(--frame)!important;padding:8px 12px!important;caret-color:var(--a1);font-family:'JetBrains Mono',monospace}
+input:focus,select:focus,textarea:focus{outline:2px dashed var(--a1)!important;outline-offset:4px!important}
+select{appearance:none;padding-right:40px!important;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(-45deg,transparent 50%,var(--ink) 50%);background-position:right 19px center,right 11px center;background-size:8px 8px;background-repeat:no-repeat}
+input[type=checkbox]{appearance:none;width:24px!important;height:24px!important;min-height:0!important;flex:none;margin:0;background:var(--bg);border:2px solid var(--ink);box-shadow:inset 2px 2px 0 rgba(0,0,0,.3);cursor:pointer;display:inline-grid;place-content:center;vertical-align:middle}
+input[type=checkbox]:checked::after{content:'✕';font:800 17px/1 'JetBrains Mono',monospace;color:var(--ink)}
+.bar{gap:8px;padding:10px}
+.sub .body{padding:16px;gap:14px}
+#insp,#cfg{gap:14px}#cfg label{gap:8px}
+#info div{align-items:center;padding:8px 0;gap:10px}#info div::before{content:none}
+.wb{padding:14px}.wb.tw{padding:8px!important}
+.wb .r{gap:12px;margin:14px 0}.wb .col{gap:16px}.wb h4{display:flex;gap:8px;align-items:center;margin:22px 0 12px}
+.wb .grid{gap:16px}.wb .grid label{gap:8px}
+.tbl th,.tbl td{padding:9px 8px}
+.wb button,#chooser button,#start button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#start button{justify-content:flex-start}
+.pad{line-height:1.6}.foot{gap:10px 16px}.lg i{display:inline-flex}
+.book .ic{margin-top:4px}.lg i .ic{width:16px;height:16px}
+@media(max-width:640px){#info div{padding:4px 8px}.sub .body{padding:12px;gap:10px}#insp,#cfg{gap:10px}}
+
+/* distinct guides, unboxed toolbar */
+#hbody .slot .book{background:var(--c);color:#1d1a2e;border-color:#1d1a2e}
+#hbody .spread{background:var(--c);border-color:var(--c)}
+#hbody .page{border-top:10px solid var(--c)}
+.badge{display:inline-flex;padding:6px;background:var(--c);color:#1d1a2e;border:2px solid #1d1a2e}
+.bar .btn,.bar .btn:active,.bar .btn.on{background:none;border:0;border-radius:0;box-shadow:none;color:var(--ink)}
+.bar .btn.on{font-weight:800;border-bottom:4px solid var(--a1)}
+.bar .btn.on svg{background:none}
+html:root[data-theme=sunflower]{--s1:#ff7a6b;--s2:#4fd39a;--s3:#b985f4;--s4:#ffa62b}
+html:root[data-theme=disk]{--s1:#f2b701;--s2:#9b6bd6;--s3:#4caf6a;--s4:#4a90e2}
+html:root[data-theme=hex]{--s1:#2fae7f;--s2:#c98d12;--s3:#318fd0;--s4:#8a66dc}
+html:root[data-theme=bookshop]{--s1:#3fb5a8;--s2:#f27a5e;--s3:#8c9cf0;--s4:#c977b8}
+html:root[data-theme=system]{--s1:#ff6b6b;--s2:#3ecf8e;--s3:#4da3ff;--s4:#ffc53d}
+html:root[data-theme=orchard]{--s1:#f29bb8;--s2:#6fb7e8;--s3:#b794e6;--s4:#ffbf3f}
+html:root[data-theme=blueprint]{--s1:#ff8a5c;--s2:#44c08a;--s3:#e86aa6;--s4:#f2c230}
+html:root[data-theme=polar]{--s1:#27968a;--s2:#b87d14;--s3:#4478d6;--s4:#8460cc}
+html:root[data-theme=pretzel]{--s1:#3fb983;--s2:#c46bd1;--s3:#e8638c;--s4:#35b5c9}
+html:root[data-theme=uikit]{--s1:#f07f2e;--s2:#34a853;--s3:#a855c7;--s4:#e5484d}
+html:root[data-theme=hazard]{--s1:#1f9aa8;--s2:#c8468c;--s3:#3a9e55;--s4:#6474e8}
+#netbody{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
+#netbody .bar{background:transparent;border:0}
+#netbody #wrap{background:transparent}
+.bar .btn{-webkit-tap-highlight-color:transparent}
+svg#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:1}
+.foot #spd{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:118px}
+.task[hidden]{display:none}
+.got{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:6px 0}
+.got h3{margin:0;font-size:20px}
+.got .tbl{display:table;text-align:left}
+.got td{overflow-wrap:anywhere}
+.wb .got button{min-width:140px;min-height:48px;font-weight:700}
+.tbl .pb1{min-height:36px}
+@media(max-width:640px){.foot{gap:8px 10px}.foot #spd{min-width:0;padding:0 8px}.foot .lg svg{width:20px}}
+#hbody .page>svg{width:100%;max-width:360px;border:3px solid #1d1a2e;shape-rendering:crispEdges}
+#hbody .b1 .page>svg,#hbody .b9 .page>svg{border-radius:14px}
+#hbody .b7 .page>svg{border-radius:50% / 22%}
+#hbody .b4 .page>svg{border-style:dashed}
+#hbody .b8 .page>svg{border-width:6px}
+#hbody .book svg{width:56px;height:56px;shape-rendering:crispEdges}
+#hbody .badge svg{width:32px;height:32px;shape-rendering:crispEdges}
+.task{grid-template-columns:repeat(6,minmax(0,1fr))}.task button{font-size:10px;overflow:hidden}
+#chips{position:absolute;left:6px;top:6px;display:flex;flex-wrap:wrap;gap:4px;z-index:5}
+#chips button,.lg1{font:inherit;font-size:12px;min-height:32px;padding:4px 8px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer}
+.lg1{display:flex;justify-content:space-between;gap:8px;text-align:left;width:100%;margin-bottom:6px}
+#lsvg{width:100%;max-height:260px;border:2px solid var(--ink)}
+.full{flex:1 0 100%;padding:8px;border:2px solid #d62828;color:#d62828;background:var(--paper);font-weight:700;font-size:12px}
+.full~.wb{height:calc(100% - 60px)!important}
+.file{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--border)}
+#icons{bottom:8px;overflow:auto;flex-wrap:wrap;align-content:flex-start}
+#sug{display:flex;gap:6px;overflow-x:auto;height:34px;margin-top:4px}
+#sug button{flex:none;font-size:12px;padding:0 8px}
+.wb.tw .term{height:calc(100% - 90px)}
+#w-me .idc{display:flex;flex-wrap:wrap;gap:14px;padding:14px;background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:var(--rad)}
+.ph{width:110px}.ph svg{display:block;width:100%;background:#fff;border:2px solid var(--ink)}.ph svg+svg{height:30px;border:0;background:none;margin-top:8px;fill:var(--ink)}
+.idr{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}.idr h3{margin:0}.idr hr{border:0;border-top:2px dashed var(--ink)}.idr small{display:block;font-size:10px;margin-top:6px}
+.edit{display:grid;gap:8px;margin-top:10px}.edit label{display:grid;gap:2px}.edit .chk{display:flex;gap:6px}
+#mebody button,.edit input{font:inherit;min-height:36px;border:2px solid var(--ink);border-radius:0;padding:0 10px}.bb{margin-top:10px}
+/* one shared look for every window: colours come from the theme only */
+:is(#w-post,#w-exp,#w-ping,#w-admin,#w-me,#w-log,#w-chal) .wbody button{font:inherit;font-size:14px;min-height:40px;background:var(--face);color:var(--ink);border:2px solid var(--ink);border-radius:0;cursor:pointer;box-shadow:none}
+:is(#w-post,#w-exp,#w-ping,#w-admin,#w-me,#w-log,#w-chal) .wbody button:active{transform:translate(1px,1px)}
+.w95 button:disabled{opacity:.4;cursor:default}
+.ftool{display:flex;gap:6px}#fq{flex:1;min-width:0;padding:0 8px}
+.fpath{text-align:center;font-weight:700;margin:10px 0;border-bottom:2px solid var(--ink);padding-bottom:6px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}.flist{display:grid;gap:4px}
+.fgrid button,.flist button{display:flex;flex-direction:column;align-items:center;gap:4px;overflow-wrap:anywhere;border-color:transparent!important;padding:6px}
+#w-exp .fgrid button,#w-exp .flist button{box-shadow:none;background:none}
+.flist button{flex-direction:row}
+.fdoc pre,.mlist pre{white-space:pre-wrap;font:inherit}
+#w-post .wbody{padding:0;display:flex;flex-direction:column}
+#w-post input,#w-post textarea{font:inherit;min-height:40px}
+.mtabs{display:flex;border-bottom:2px solid var(--ink)}.mtabs button{flex:1;font-size:12px!important}#w-post .mtabs button{box-shadow:none;background:none;border:0;border-bottom:4px solid transparent;border-radius:0}#w-post .mtabs .on{border-bottom-color:var(--a1);font-weight:700}
+.cmp{flex:1;display:flex;flex-direction:column;gap:8px;padding:10px;min-height:300px}.cmp label{display:flex;gap:8px;align-items:center}.cmp label input{flex:1;min-width:0}
+.cmp textarea{flex:1;resize:none;padding:10px}
+.mbar{display:flex;gap:6px;align-items:center;padding:6px 10px;border-top:2px solid var(--ink)}.mbar span{flex:1;font-size:12px}
+#w-post .mbar .snd{background:var(--on);color:var(--onink);padding:0 16px}
+.mlist{padding:10px;overflow:auto}.mlist details{border-bottom:2px dotted var(--ink);padding:8px 0}
+#sug{height:42px!important;flex:none}#sug button{height:36px;min-height:0!important}
+.wb.tw .term{height:calc(100% - 98px)!important}
+#screen{position:relative}#tasks{flex:1}
+#wbtn{flex:none;min-width:40px;min-height:36px;cursor:pointer;color:var(--ink);background:var(--paper);border:2px solid var(--ink)}
+#wifi{position:absolute;right:6px;bottom:56px;z-index:2000;width:260px;max-height:75%;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);box-shadow:4px 4px 0 rgba(0,0,0,.35)}
+#wifi[hidden]{display:none}#wifi p{margin:0;font-size:12px}
+#wifi button,#wifi input{flex:none;display:flex;gap:8px;align-items:center;min-height:36px;padding:0 8px;font:inherit;font-size:13px;color:var(--ink);background:var(--paper);border:2px solid var(--ink)}
+#wifi small{margin-left:auto}#wifi [data-join]{justify-content:center;font-weight:700}
+#tut{display:flex;gap:8px;align-items:center;padding:6px 8px;font-size:12px;border-bottom:2px solid var(--ink);background:var(--paper);color:var(--ink)}
+#tut[hidden],#toast[hidden]{display:none}#tut span{flex:1}#tut button,#gbody input,#gbody button{font:inherit;min-height:36px;padding:0 10px;border:2px solid var(--ink)}
+#gbody input{width:100%;box-sizing:border-box;margin-bottom:8px}#gsvg{display:block;width:100%;margin-top:10px}
+.wcard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px;border:2px solid var(--ink);text-align:center}.wcard span{font-size:12px}
+.wnet{display:grid;gap:2px;font-size:12px;overflow-wrap:anywhere}
+#toast{position:absolute;left:8px;right:8px;top:8px;z-index:3000;padding:10px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);font-size:13px}
+
+/* ===== online play: status, scan, notification ===== */
+#cstat{display:inline-flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;margin-left:auto;padding:0 4px;color:var(--ink)}
+#clock{margin-left:0}
+.dsetup,.dconnecting{background:#d99a00}.donline{background:#2f9e57}.doffline,.derror{background:#d62828}
+#cstat i,.wst i{display:inline-block;width:10px;height:10px;border:2px solid var(--ink);flex:none}
+.wst{line-height:1.35}
+@media(max-width:640px){#cstat b{display:none}}
+.scanrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}
+#w-post .scanrow{padding:8px 10px;margin:0}
+.scanrow button,.scard button{font:inherit;font-size:13px;font-weight:700;min-height:40px;min-width:84px;padding:0 14px;border:2px solid var(--ink);background:var(--face);color:var(--ink);cursor:pointer}
+.scard button:disabled{opacity:.4;cursor:default}
+#w-post .scanrow .m{font-size:12px}
+.scmsg{margin:8px 0;font-size:13px;overflow-wrap:anywhere}
+#w-post .scmsg,#w-post .radar{margin-left:10px;margin-right:10px}
+#w-post .radar{margin:8px auto}
+.scard{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;padding:8px;margin:8px 0;border:2px solid var(--ink);background:var(--paper);color:var(--ink)}
+#w-post .scard{margin:8px 10px}
+.sav svg{width:44px;height:44px;background:#fff;border:2px solid var(--ink);display:block}
+.sinf{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere;font-size:13px}
+.sdv{display:flex;align-items:center;gap:6px}
+.sbt{grid-column:1/-1;display:flex;gap:8px}
+.radar{position:relative;width:132px;height:132px;margin:10px auto;border:2px solid var(--ink);border-radius:50%;background:var(--bg);overflow:hidden;color:var(--ink)}
+.radar::before{content:'';position:absolute;inset:0;opacity:.4;background:radial-gradient(circle,transparent 0 22%,currentColor 22% 24%,transparent 24% 45%,currentColor 45% 47%,transparent 47% 68%,currentColor 68% 70%,transparent 70%)}
+.radar::after{content:'';position:absolute;inset:0;opacity:.4;background:linear-gradient(currentColor,currentColor) center/100% 1px no-repeat,linear-gradient(currentColor,currentColor) center/1px 100% no-repeat}
+.radar i{position:absolute;inset:0;background:conic-gradient(from 0deg,transparent 0 260deg,var(--a1) 360deg);opacity:.6;animation:nbsweep 1s linear infinite}
+.radar b{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;background:var(--a1);border:1px solid var(--ink);opacity:0;animation:nbblip 1.6s ease-out forwards}
+@keyframes nbsweep{to{transform:rotate(360deg)}}
+@keyframes nbblip{0%,30%{opacity:0}45%{opacity:1}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.radar i{animation:none}.radar b{animation:none;opacity:1}}
+#notif{position:absolute;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(0,0,0,.4)}
+#notif[hidden]{display:none}
+.nbox{width:min(100%,400px);max-height:100%;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border:2px solid var(--ink);box-shadow:5px 5px 0 rgba(0,0,0,.4)}
+.nbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px;background:var(--title);border-bottom:2px solid var(--ink);flex:none}
+.nbar b{background:var(--paper);color:var(--ink);border:2px solid var(--ink);padding:2px 8px}
+.nbar span{font-size:12px;background:var(--paper);color:var(--ink);padding:0 6px}
+.nbar span:empty{display:none}
+.nbody{padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
+.nwho{display:flex;gap:10px;align-items:center;overflow-wrap:anywhere}
+.nwho .nav svg{width:48px;height:48px;background:#fff;border:2px solid var(--ink);display:block}
+.nrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;overflow-wrap:anywhere}
+.nrow small{font-weight:700;min-width:64px;opacity:.75}
+#nsvg{width:100%;border:2px dashed var(--ink);background:var(--bg)}
+.nbtn{display:flex;gap:8px;justify-content:flex-end;padding:8px 12px 12px;flex:none}
+.nbtn button{font:inherit;font-weight:700;min-height:44px;min-width:96px;padding:0 14px;background:var(--face);color:var(--ink);border:2px solid var(--ink);cursor:pointer}
+#nok{background:var(--on);color:var(--onink)}
+.linfo{display:flex;gap:10px;align-items:center;margin:6px 0;overflow-wrap:anywhere}
+#nfile{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(0,0,0,.4)}
+#nfile[hidden]{display:none}
+#nfile .nbox{max-height:100%}
+#nfile input{width:100%;margin-top:6px}
+#nfx{font:inherit;min-width:36px;min-height:36px;background:var(--face);color:var(--ink);border:2px solid var(--ink);cursor:pointer}
+.nfl{display:flex;flex-direction:column;gap:6px}
+.nfl button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font:inherit;font-size:13px;min-height:40px;padding:4px 10px;background:var(--face);color:var(--ink);border:2px solid var(--ink);cursor:pointer;width:100%}
+.nfl small{opacity:.75;flex:none}
+#nfbody h4{margin:10px 0 4px}
+.nbtn .pri{background:var(--on);color:var(--onink)}
+.lv{display:inline-block;padding:0 6px;font-size:11px;font-weight:700;color:#1d1a2e;background:var(--lc,var(--t1));border:2px solid var(--ink)}
+.achart{display:block;width:100%;border:2px solid var(--ink);background:var(--bg);margin:6px 0}
+.alg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;align-items:center}
+.alg i{display:inline-block;width:14px;height:8px;border:1px solid var(--ink);margin-right:4px}
+#pc button:not(.book){border-radius:0!important}
+.ccard{border:2px solid var(--ink);background:var(--bg);padding:10px 12px;margin:10px 0}
+.ccard h4{margin:0 0 6px!important;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cst{margin-left:auto;font-size:12px;padding:0 6px;border:2px solid var(--ink);background:var(--paper)}
+.cst.ok{background:var(--on);color:var(--onink)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:8px 0}
+#w-chal .wbody button.thumb{display:flex;flex-direction:column;gap:4px;padding:4px;min-height:0;align-items:stretch;text-align:left;font-size:11px}
+.thumb img{width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid var(--ink);background:var(--bg)}
+.thumb.on{outline:3px solid var(--a1)}
+.pimg{display:block;max-width:100%;border:2px solid var(--ink)}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 16px;padding:12px 4px}
+#w-chal .pol,#w-chal .wbody button.pol{display:block;text-align:left;background:#fffef9;color:#2b2a28;border:0;padding:8px 8px 10px;min-height:0;transform:rotate(var(--r,0deg));box-shadow:0 1px 0 rgba(0,0,0,.1),2px 5px 12px rgba(0,0,0,.3);cursor:pointer;font-family:"Segoe Print","Bradley Hand","Marker Felt","Comic Sans MS",cursive}
+.pol img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--bg)}
+.pol .cap{display:flex;flex-direction:column;gap:1px;margin-top:8px;font-size:13px;overflow-wrap:anywhere}
+.pol .cap b{font-size:14px}.pol small{font-size:11px;opacity:.8}
+#w-chal .pol.big{cursor:default;max-width:460px;margin:10px auto;padding:12px 12px 16px}
+.pol.big .cap{font-size:15px}.pol.big .cap b{font-size:17px}
+.chips2{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#w-chal .wbody .chips2 button.on{background:var(--on);color:var(--onink)}
+.shutter{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:50;animation:nbshot .4s ease-out}
+@keyframes nbshot{0%{opacity:.95}100%{opacity:0}}
+</style>
+</head>
+<body>
+<div id='pc'><div id='screen'><div id='desktop'><div id='icons'></div>
+<section class='w95' id='w-net' data-k='net'><header class='wtitle'><b>NETWORK.EXE</b><span class='wctl'><button data-wa='min' aria-label='Minimise'>_</button><button data-wa='max' aria-label='Maximise'>□</button><button data-wa='close' aria-label='Close'>X</button></span></header><div class='wbody' id='netbody'>
+<div class="bar" id="bar"></div>
+<div id="tut" hidden></div>
+<div id="wrap">
+  <svg id="cv"></svg>
+  <svg id="fx" aria-hidden="true"></svg>
+  <div id="chips"></div>
+  <div id="hint">Pick a device above, then tap the canvas to place it.<br>Use Link to connect two devices.</div>
+  <div id="chooser"><div>Link type</div><div class="row"><button data-k="wired">Wired</button><button data-k="wireless">Wireless</button><button data-k="x">Cancel</button></div></div>
+</div>
+<div id='os' hidden><div class='mon'><div class='tb'><span id='ostitle'></span><button id='osx' aria-label='Close screen'>✕</button></div><div class='desk' id='desk'></div><div class='task' id='task'></div></div></div>
+<div id='nfile' hidden><div class='nbox' role='dialog' aria-labelledby='nftitle'><div class='nbar'><b id='nftitle'></b><button id='nfx' aria-label='Close'>X</button></div><div class='nbody' id='nfbody'></div><div class='nbtn' id='nfbtn'></div></div></div>
+<div class="sub" id="props" hidden><div class="box"><div class="grab"><span id="pico"></span><b id="ptitle"></b><button class="x" id="px" aria-label="Close">X</button></div><div class="body"><span id="insp"><input id="nm" maxlength="20" aria-label="Name"><span id="cfg"></span></span><button class="danger" id="del">Delete</button><div id="info"></div></div></div></div>
+<div class="foot">
+  <span id="status">Select tool</span>
+  <button id="spd" type="button" aria-label="Simulation speed"></button>
+  <span class="lg"><svg viewBox="0 0 30 8"><line x1="0" y1="4" x2="30" y2="4" stroke="var(--wire)" stroke-width="3"/></svg><i data-ic="cable"></i>Wired</span>
+  <span class="lg"><svg viewBox="0 0 30 8"><line x1="0" y1="4" x2="30" y2="4" stroke="var(--wifi)" stroke-width="3" stroke-dasharray="5 4"/></svg><i data-ic="wifi"></i>Wireless</span>
+</div>
+</div></section>
+<section class='w95 sm' id='w-log' data-k='log' hidden><header class='wtitle'><b>TRAFFIC.LOG</b><span class='wctl'><button data-wa='min' aria-label='Minimise'>_</button><button data-wa='max' aria-label='Maximise'>□</button><button data-wa='close' aria-label='Close'>X</button></span></header><div class='wbody pad' id='lbody'></div></section>
+<section class='w95 sm' id='w-me' data-k='me' hidden><header class='wtitle'><b>Profile</b><span class='wctl'><button data-wa='min' aria-label='Minimise'>_</button><button data-wa='max' aria-label='Maximise'>□</button><button data-wa='close' aria-label='Close'>X</button></span></header><div class='wbody pad' id='mebody'></div></section>
+<section class='w95 sm' id='w-exp' data-k='exp' hidden><header class='wtitle'><b>Files</b><span class='wctl'><button data-wa='min' aria-label='Minimise'>_</button><button data-wa='max' aria-label='Maximise'>□</button><button data-wa='close' aria-label='Close'>X</button></span></header><div class='wbody pad' id='xbody'></div></section>
+<section class='w95 sm' id='w-post' data-k='post' hidden><header class='wtitle'><b>Papermail</b><span class='wctl'><button data-wa='min' aria-label='Minimise'>_</button><button data-wa='max' aria-label='Maximise'>□</button><button data-wa='close' aria-label='Close'>X</button></span></header><div class='wbody pad' id='pbody'></div></section>
+<section class='w95 sm' id='w-ping' data-k='ping' hidden><header class='wtitle'><b>Ping</b><span class='wctl'><button data-wa='min' aria-label='Minimise'>_</button><button data-wa='max' aria-label='Maximise'>□</button><button data-wa='close' aria-label='Close'>X</button></span></header><div class='wbody pad' id='gbody'></div></section>
+<section class='w95 sm' id='w-admin' data-k='admin' hidden><header class='wtitle'><b>ADMIN.EXE</b><span class='wctl'><button data-wa='min' aria-label='Minimise'>_</button><button data-wa='max' aria-label='Maximise'>□</button><button data-wa='close' aria-label='Close'>X</button></span></header><div class='wbody pad' id='abody'></div></section>
+<section class='w95 sm' id='w-chal' data-k='chal' hidden><header class='wtitle'><b>CHALLENGES</b><span class='wctl'><button data-wa='min' aria-label='Minimise'>_</button><button data-wa='max' aria-label='Maximise'>□</button><button data-wa='close' aria-label='Close'>X</button></span></header><div class='wbody pad' id='cbody'></div></section>
+<section class='w95 sm' id='w-help' data-k='help' hidden><header class='wtitle'><b>HELP.TXT</b><span class='wctl'><button data-wa='min' aria-label='Minimise'>_</button><button data-wa='max' aria-label='Maximise'>□</button><button data-wa='close' aria-label='Close'>X</button></span></header><div class='wbody pad' id='hbody'>
+</div></section>
+<section class='w95 sm' id='w-theme' data-k='theme' hidden><header class='wtitle'><b>THEMES.CFG</b><span class='wctl'><button data-wa='min' aria-label='Minimise'>_</button><button data-wa='max' aria-label='Maximise'>□</button><button data-wa='close' aria-label='Close'>X</button></span></header><div class='wbody pad' id='thbody'></div></section>
+</div>
+<div id='taskbar'><button id='startbtn'>Start</button><span id='tasks'></span><button id='wbtn' aria-label='Wi-Fi'></button><span id='cstat' role='status' aria-live='polite'></span><span id='clock'></span></div>
+<div id='wifi' hidden></div><div id='toast' role='status' hidden></div><div id='notif' hidden><div class='nbox' role='alertdialog' aria-labelledby='ntitle'><div class='nbar'><b id='ntitle'></b><span id='ncount'></span></div><div class='nbody' id='nbody'></div><div class='nbtn' id='nbtn'></div></div></div>
+<div id='start' hidden></div>
+</div>
+<div id='base'><span class='vent'></span><span id='led'></span><button id='pwr' data-pwr='1' aria-label='Power'>PWR</button></div>
+</div>
+<script>
+(function(){
+var IC={'info':'..######../.#......#./#...##...#/#........#/#...##...#/#...##...#/#...##...#/#...##...#/.#......#./..######..','mail':'........../##########/##......##/#.#....#.#/#..#..#..#/#...##...#/#........#/##########','lock':'...####.../..#....#../..#....#../.########./.########./.###..###./.###..###./.########./.########.','globe':'..######../.#..##..#./##.#..#.##/##########/#..#..#..#/#..#..#..#/##########/##.#..#.##/.#..##..#./..######..','wifi':'........../..######../.#......#./#..####..#/..#....#../....##..../...#..#.../........../....##..../....##....','cable':'...####.../...#..#.../..######../..######../..######../...####.../....##..../....##..../....##..../....##....','tag':'######..../#....##.../#.##..##../#.##...##./#.......##/##.....##./.##...##../..##.##.../...###....','door':'..######../..#....#../..#....#../..#....#../..#..#.#../..#....#../..#....#../..#....#../##########','eye':'........../...####.../.##....##./#...##...#/#..####..#/#...##...#/.##....##./...####...','send':'........../##......../####....../#..####.../##....####/#..####.../####....../##........','plus':'....##..../....##..../....##..../....##..../##########/##########/....##..../....##..../....##..../....##....','trash':'...####.../##########/.#......#./.#.#..#.#./.#.#..#.#./.#.#..#.#./.#.#..#.#./.#......#./.########.','warn':'....##..../...#..#.../...#..#.../..#.##.#../..#.##.#../.#..##..#./.#......#./#...##...#/##########','pc':'##########/#........#/#........#/#........#/##########/....##..../....##..../..######..','port':'##########/#........#/#.#.#.##.#/#........#/#........#/##......##/.#......#./.########.','book':'.########./.##.....#./.##.###.#./.##.....#./.##.###.#./.##.....#./.##.....#./.########./.##......./.########.','heart':'........../.##....##./####..####/##########/##########/.########./..######../...####.../....##....','star':'....##..../....##..../...####.../##########/.########./..######../..######../.###..###./.##....##.','flag':'##......../#########./#########./#########./#########./##......../##......../##......../##........','power':'....##..../....##..../..#.##.#../.#..##..#./#...##...#/#........#/#........#/.#......#./..##..##../...####...','shield':'##########/#...##...#/#...##...#/##########/#...##...#/#...##...#/.#..##..#./..#.##.#../...####...','ball':'...####.../..#....#../.#.#....#./#.#......#/#........#/#........#/#........#/.#......#./..#....#../...####...','gear':'....##..../.##.##.##./.########./..##..##../###....###/###....###/..##..##../.########./.##.##.##./....##....'};
+function ic(k,px){return '<svg class="ic" viewBox="0 0 10 10" width="'+(px||16)+'" height="'+(px||16)+'" aria-hidden="true">'+IC[k].split('/').map(function(r,y){return r.replace(/#/g,'1').split('').map(function(c,x){return c==='1'?'<rect x="'+x+'" y="'+y+'" width="1.05" height="1.05" fill="currentColor"/>':''}).join('')}).join('')+'</svg>'}
+var TYPES={router:'Router',switch:'Switch',computer:'Computer',phone:'Phone'};
+var COL={router:'var(--router)',switch:'var(--switch)',computer:'var(--computer)',phone:'var(--phone)'};
+function icon(t){
+  var c=COL[t],s='fill="var(--surface)" stroke="'+c+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+  if(t==='router')return '<rect x="4" y="24" width="40" height="16" rx="4" '+s+'/><path d="M14 24L9 7M34 24L39 7" '+s+' fill="none"/><circle cx="14" cy="32" r="2" fill="'+c+'"/><circle cx="22" cy="32" r="2" fill="'+c+'"/><circle cx="30" cy="32" r="2" fill="'+c+'"/>';
+  if(t==='switch')return '<rect x="2" y="14" width="44" height="20" rx="3" '+s+'/><rect x="8" y="21" width="5" height="6" fill="'+c+'"/><rect x="17" y="21" width="5" height="6" fill="'+c+'"/><rect x="26" y="21" width="5" height="6" fill="'+c+'"/><rect x="35" y="21" width="5" height="6" fill="'+c+'"/>';
+  if(t==='computer')return '<rect x="5" y="6" width="38" height="25" rx="3" '+s+'/><path d="M24 31v6M13 40h22" '+s+' fill="none"/>';
+  return '<rect x="14" y="2" width="20" height="44" rx="5" '+s+'/><path d="M20 8h8" '+s+' fill="none"/><circle cx="24" cy="40" r="2" fill="'+c+'"/>';
+}
+var nodes=[],links=[],tool='select',sel=null,selType=null,linkFrom=null,pending=null,uid=1,counts={router:0,switch:0,computer:0,phone:0};
+var cv=document.getElementById('cv'),bar=document.getElementById('bar'),status=document.getElementById('status'),insp=document.getElementById('insp'),nm=document.getElementById('nm'),chooser=document.getElementById('chooser'),hint=document.getElementById('hint'),wrap=document.getElementById('wrap');
+var NS='http://www.w3.org/2000/svg';
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function mkBtn(id,label,svg){var b=document.createElement('button');b.className='btn';b.dataset.tool=id;b.innerHTML='<svg viewBox="0 0 48 48">'+svg+'</svg>'+label;return b}
+['select'].forEach(function(){});
+bar.appendChild(mkBtn('select','Select','<path d="M12 6l24 18-11 2 6 12-5 2-6-12-8 8z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>'));
+bar.insertAdjacentHTML('beforeend','<div class="sep"></div>');
+Object.keys(TYPES).forEach(function(t){bar.appendChild(mkBtn(t,TYPES[t],icon(t)))});
+bar.insertAdjacentHTML('beforeend','<div class="sep"></div>');
+bar.appendChild(mkBtn('link','Link','<circle cx="9" cy="38" r="5" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="39" cy="10" r="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M13 34L35 14" stroke="currentColor" stroke-width="3"/>'));
+bar.appendChild(mkBtn('save','Save'));bar.appendChild(mkBtn('load','Load'));bar.appendChild(mkBtn('photo','Photo'));
+bar.insertAdjacentHTML('beforeend','<div class="sp"></div>');
+bar.appendChild(mkBtn('clear','Clear','<path d="M10 14h28M18 14V8h12v6M14 14l2 28h16l2-28" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>'));
+function setTool(t){
+  if(t==='photo'){takePhoto();return}if(t==='save'){openSave();return}if(t==='load'){openLoad();return}
+  if(t==='clear'){if(!nodes.length)return;if(!window.__confirmClear){window.__confirmClear=1;status.textContent='Tap Clear again to remove everything';setTimeout(function(){window.__confirmClear=0;updateStatus()},2500);return}
+    window.__confirmClear=0;nodes=[];links=[];sims=[];drops=[];fx.innerHTML='';sel=null;selType=null;linkFrom=null;closeChooser();render();return}
+  tool=t;sel=null;selType=null;linkFrom=null;closeChooser();render();
+}
+bar.addEventListener('click',function(e){var b=e.target.closest('.btn');if(b)setTool(b.dataset.tool)});
+function updateStatus(){
+  var m={select:'Drag devices to move them. Tap a device or link to select it.',link:linkFrom?'Now tap the second device.':'Tap the first device to link.'};
+  status.textContent=flash||m[tool]||('Tap the canvas to place a '+TYPES[tool].toLowerCase()+'.');
+}
+function node(id){for(var i=0;i<nodes.length;i++)if(nodes[i].id===id)return nodes[i]}
+function opts(a,b){
+  if(a.type==='switch'||b.type==='switch')return ['wired'];
+  if(a.type==='phone'||b.type==='phone')return ['wireless'];
+  return ['wired','wireless'];
+}
+function addLink(a,b,kind){
+  if(kind==='wired'){var f=[node(a),node(b)].filter(function(n){return portsUsed(n)>=portsOf(n)})[0];if(f){flashMsg('No free port on '+f.name+' ('+portsOf(f)+' ports)');return}}
+  links.push({id:uid++,a:a,b:b,kind:kind});sel=links[links.length-1].id;selType='link'}
+function closeChooser(){chooser.style.display='none';pending=null}
+chooser.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b||!pending)return;
+  if(b.dataset.k!=='x')addLink(pending.a,pending.b,b.dataset.k);
+  closeChooser();linkFrom=null;render();
+});
+var cfg=document.getElementById('cfg'),info=document.getElementById('info'),cfgKey='';
+var flash='',osId=null,app=null,btab='net',osAt=0,os=document.getElementById('os'),desk=document.getElementById('desk'),task=document.getElementById('task');
+function flashMsg(t){flash=t;setTimeout(function(){flash='';updateStatus()},3000)}
+function portsOf(n){return n.type==='router'?2:n.type==='switch'?6:99}
+function portsUsed(n){return links.filter(function(l){return l.kind==='wired'&&(l.a===n.id||l.b===n.id)}).length}
+function gwOf(x){return x.type==='router'?x.id:x.gw}
+function vis(x){return !(x.fw&&x.fw.hidden)}
+function byTarget(q){q=q.trim().toLowerCase();for(var i=0;i<nodes.length;i++){var x=nodes[i];if(x.type!=='switch'&&((x.addr&&x.addr===q)||x.name.toLowerCase()===q))return x}return null}
+function routerLinked(a,b){var seen={},q=[a];seen[a]=1;while(q.length){var c=q.shift();if(c===b)return true;links.forEach(function(l){var o=l.a===c?l.b:(l.b===c?l.a:null);if(o===null||seen[o])return;var m=node(o);if(m&&(m.type==='router'||m.type==='switch')){seen[o]=1;q.push(o)}})}return false}
+function l2(a,b){var seen={},q=[a.id];seen[a.id]=1;while(q.length){var c=q.shift();for(var i=0;i<links.length;i++){var l=links[i],o=l.a===c?l.b:(l.b===c?l.a:null);if(o===null||seen[o])continue;seen[o]=1;if(o===b.id)return true;var m=node(o);if(m&&m.type==='switch')q.push(o)}}return false}
+function reach(a,b){var ga=gwOf(a),gb=gwOf(b);if(l2(a,b))return 1;if(ga===null||gb===null)return 0;if(ga===gb)return 1;if(routerLinked(ga,gb))return 2;if(node(ga).internet&&node(gb).internet)return 3;return 0}
+var LAT=[0,1,4,28];
+function parseRule(r){var p=r.split('.'),last=p.pop(),q=last.split('-');if(p.length!==0&&(p.length!==3||!okPrefix(p.join('.'))))return null;if(q.length>2||!q.every(function(s){return okOct(s)}))return null;var a=+q[0],b=q.length>1?+q[1]:a;if(a>b){var t=a;a=b;b=t}return {pre:p.join('.'),a:a,b:b}}
+function validRule(r){var m=parseRule(r);if(!m)return 'Use a host number (5), a range (2-10) or a full address (192.168.1.2-10).';if(m.a<2)return 'Host 1 is the router and can’t be blocked.';if(m.b>254)return 'Hosts only go up to 254.';return ''}
+function ruleMatch(rules,src,dst){var p=(src.addr||'').split('.');if(p.length!==4)return false;var last=+p[3],pre=p.slice(0,3).join('.'),dpre=dst.addr?dst.addr.split('.').slice(0,3).join('.'):'';return rules.some(function(r){var m=parseRule(r);return !!m&&(m.pre||dpre)===pre&&last>=m.a&&last<=m.b})}
+function blocked(src,dst){var f=dst.fw;if(!f||(dst.type!=='computer'&&dst.type!=='phone')||src.type==='router')return false;var m=ruleMatch(f.rules,src,dst);return f.mode==='white'?!m:m}
+function doPing(src,q){if(!src.addr)return {lines:['This device has no IP address.']};var t=byTarget(q);if(!t){logAdd('ping',[src],'Failed','Could not find host '+q);return {lines:['Ping request could not find host '+q+'.']}}var o=['Pinging '+t.name+(t.addr?' ['+t.addr+']':'')];
+  if(t===src){logAdd('ping',[src],'Delivered');o.push('Reply from '+t.addr+': time=0ms');return {lines:o}}
+  if(!t.addr||!reach(src,t)){o.push('Sending packet...');if(!send(src,t,'ping',null,true)){o.push('All four colours are in flight.');return {lines:o}}return {lines:o,sent:true}}
+  if(!send(src,t,'ping')){o.push('All four colours are in flight. Wait for one to arrive.');return {lines:o}}
+  o.push('Packet on its way...');return {lines:o,sent:true}}
+function runCmd(n,raw){var a=raw.trim().split(' ').filter(Boolean),c=(a[0]||'').toLowerCase(),arg=a.slice(1).join(' '),o=[],g=n.gw!==null?node(n.gw):null;
+  if(c==='clear'){n.term=[];return}
+  if(c==='help')o=['help      list commands','ips       list devices you can reach','ping X    ping an IP address or device name','ipconfig  show this device’s network settings','clear     clear the screen'];
+  else if(c==='ips'){var l=nodes.filter(function(x){return x!==n&&x.type!=='switch'&&vis(x)&&x.addr&&(reach(n,x)===1||reach(n,x)===2)});o=l.length?l.map(function(x){return x.addr+'  '+x.name+' ('+TYPES[x.type].toLowerCase()+')'}):['No other devices reachable.']}
+  else if(c==='ping')o=arg?doPing(n,arg).lines:['Usage: ping <ip or name>'];
+  else if(c==='ipconfig')o=['IP address : '+(n.addr||'none'),'Mask       : 255.255.255.0','Gateway    : '+(g?g.addr:'none')];
+  else if(c)o=['Unknown command: '+c+' (type help)'];
+  n.term=n.term.concat(['> '+raw],o);
+}
+var PHONE=['netinfo','firewall','settings','email','files'],PC=['terminal','firewall','settings','browser','files'],MAX=5,mailId=1,logs=[];
+function appsOf(n){return n.type==='phone'?PHONE:PC}
+var APPS={netinfo:['','Net info'],email:['','Email'],terminal:['>_','Terminal'],firewall:['🛡','Firewall'],settings:['⚙','Settings'],browser:['🌐','Browser'],files:['','Files']};
+function devRow(d){return `<div class='r'><input data-f='dname' data-id='${d.id}' value='${esc(d.name)}' aria-label='Name'><select data-f='dmode' data-id='${d.id}'><option value='auto'${d.mode==='auto'?' selected':''}>Auto (DHCP)</option><option value='manual'${d.mode==='manual'?' selected':''}>Manual</option></select>${d.mode==='manual'?`<input data-f='dip' data-id='${d.id}' value='${esc(d.ip)}' placeholder='IP address' aria-label='IP address'>`:''}<span class='m'>${esc(d.addr||'no IP')}${vis(d)?'':' (hidden)'}${d.warn?' ⚠ '+esc(d.warn):''}</span></div>`}
+function appHTML(n){
+  var g=n.gw!==null?node(n.gw):null;
+  if(app==='terminal'){if(!n.term.length)n.term=['Simple terminal. Type help for commands.'];return `<div class='term' id='tout'>${n.term.map(function(l){return '<div>'+esc(l)+'</div>'}).join('')}</div><div id='sug'></div><div class='tin'><span>${esc(n.name)}&gt;</span><input id='tcmd' autocomplete='off' autocapitalize='off' spellcheck='false' aria-label='Command'></div>`}
+  if(app==='files'){var picked=n.inbox.filter(function(m){return n.ui.sel[m.mid]}).length;
+    return `<h4>Saved emails (${n.inbox.length}/${MAX})</h4>${n.inbox.map(function(m){return `<div class='file'><input type='checkbox' data-mi='${m.mid}' aria-label='Select ${esc(m.sub)}'${n.ui.sel[m.mid]?' checked':''}><details class='mail'><summary>${sp('file',20)} <b>${esc(m.sub)}.eml</b> from ${esc(m.from)}</summary><pre>${esc(m.body)}</pre></details></div>`}).join('')||"<div class='m'>No saved emails yet.</div>"}<div class='r'><button data-act='fdel'${picked?'':' disabled'}>${ic('trash')}Delete selected (${picked})</button></div>`}
+  if(app==='firewall'){var f=n.fw,pre=n.addr?n.addr.split('.').slice(0,3).join('.'):'x.x.x';
+    return `<div class='r'><b>Mode</b><select data-f='fmode'><option value='black'${f.mode==='black'?' selected':''}>Blacklist: block listed</option><option value='white'${f.mode==='white'?' selected':''}>Whitelist: allow only listed</option></select></div><p class='m'>Controls who can ping or mail this device. Enter a host number (5), a range (2-10) for ${pre}.x, or a full address or range like 192.67.100.2-10 for another network. Host 1 is the router and can’t be blocked.</p><div class='r'><input id='fnew' placeholder='e.g. 2-10'><button data-act='fadd'>${ic('plus')}Add rule</button></div><div class='m' id='fmsg'></div>${f.rules.length?f.rules.map(function(r,i){return `<div class='r'><code>${esc(r)}</code><button data-act='frm' data-i='${i}'>${ic('trash')}Remove</button></div>`}).join(''):`<div class='m'>No rules yet.</div>`}<label class='r'><input type='checkbox' data-f='fhide'${f.hidden?' checked':''}> Hide this device from menus on other devices (browser, ips)</label>`}
+  if(app==='settings'){var h=`<h4>${ic('pc')}This device</h4>${devRow(n)}<h4>${ic('globe')}Network</h4>`;
+    if(!g)return h+`<div class='m'>Not connected to a router.</div>`;
+    h+=`<div class='grid'><label>Router name<input data-f='rname' data-id='${g.id}' value='${esc(g.name)}'></label><label>Network (x.x.x)<input data-f='rpre' data-id='${g.id}' value='${esc(g.prefix)}'></label><label>DHCP start<input type='number' data-f='rs' data-id='${g.id}' value='${g.ds}'></label><label>DHCP end<input type='number' data-f='re' data-id='${g.id}' value='${g.de}'></label><label>Max devices<input type='number' data-f='rmax' data-id='${g.id}' value='${g.max}'></label><label><span>Internet</span><span><input type='checkbox' data-f='rnet' data-id='${g.id}'${g.internet?' checked':''}> Connected</span></label></div><h4>Devices on ${esc(g.name)} (${g.count}/${g.max})</h4>`;
+    var others=nodes.filter(function(x){return x!==n&&x.gw===g.id});
+    return h+(others.length?others.map(devRow).join(''):`<div class='m'>No other devices.</div>`)}
+  if(n.type==='phone')btab=app==='email'?'mail':'net';
+  var tabs=n.type==='phone'?'':`<div class='r'><button data-act='tab' data-t='net'${btab==='net'?' class="on"':''}>Network info</button><button data-act='tab' data-t='mail'${btab==='mail'?' class="on"':''}>Mail (${n.inbox.length})</button></div>`;
+  if(btab==='mail'){var inbox=n.inbox.length?n.inbox.slice().reverse().map(function(m){return `<details class='mail'><summary>${ic('mail')} <b>${esc(m.sub)}</b> from ${esc(m.from)}</summary><pre>${esc(m.body)}</pre></details>`}).join(''):`<div class='m'>Inbox is empty.</div>`;
+    return `${tabs}<h4>${ic('mail')}Inbox</h4>${inbox}<h4>${ic('send')}New message</h4><div class='col'><input id='mto' placeholder='To: IP address or device name'><input id='msub' placeholder='Subject'><textarea id='mbody' rows='4' placeholder='Message'></textarea><div class='r'><button data-act='send'>${ic('send')}Send</button><span id='mstat' class='m'>${esc(n.mstat||'')}</span></div></div>`}
+  var list=nodes.filter(function(x){return x!==n&&x.type!=='switch'&&vis(x)&&x.addr&&(reach(n,x)===1||reach(n,x)===2)});
+  return `${tabs}<table class='tbl'><tr><th>${ic('tag')} IP address</th><td>${esc(n.addr||'none')}</td></tr><tr><th>${ic('lock')} Mask</th><td>255.255.255.0</td></tr><tr><th>${ic('door')} Gateway</th><td>${g?esc(g.addr)+' ('+esc(g.name)+')':'none'}</td></tr><tr><th>${ic('globe')} Network</th><td>${g?esc(g.prefix)+'.x':'-'}</td></tr><tr><th>${ic('wifi')} Internet</th><td>${g&&g.internet?'Online':'Offline'}</td></tr></table><h4>${ic('eye')}Visible devices</h4>${list.length?`<table class='tbl'>${list.map(function(x){return `<tr><td>${esc(x.name)}</td><td>${TYPES[x.type]}</td><td>${esc(x.addr)}</td><td><button class='pb1' data-act='ping' data-q='${esc(x.addr)}'>Ping</button></td></tr>`}).join('')}</table>`:`<div class='m'>No other visible devices.</div>`}<h4>${ic('send')}Send a ping</h4><div class='r'><input id='pto' placeholder='IP address or name' aria-label='Ping target'><button data-act='ping'>${ic('send')}Ping</button></div><div class='m' id='pstat'></div><p class='m'>Devices on other networks can be reached through mail when the internet is on, if you know their IP or name.</p>`;
+}
+function renderOS(){
+  var n=node(osId);if(!n){closeOS();return}
+  var got=pendingFor(n.id);os.dataset.got=got?1:'';task.hidden=!!got;if(got){showGot(n,got);return}
+  document.getElementById('ostitle').textContent=n.name+' — '+(n.addr||'no IP');
+  if(app)document.getElementById('ostitle').textContent=n.name+' › '+APPS[app][1];
+  desk.innerHTML=!app?appsOf(n).map(function(k){return `<button class='ico' data-act='app' data-app='${k}'><span>${APPS[k][0]}</span>${APPS[k][1]}</button>`}).join(''):`<div class='wb${app==='terminal'?' tw':''}'>${appHTML(n)}</div>`;
+  task.innerHTML=`<button data-act='home'${!app?" class='on'":''}><svg viewBox="0 0 48 48"><path d="M6 24L24 8l18 16M12 22v18h24V22" fill="none" stroke="currentColor" stroke-width="4"/></svg>Home</button>`+appsOf(n).map(function(k){return `<button data-act='app' data-app='${k}'${app===k?" class='on'":''}>${APPS[k][0]}${APPS[k][1]}</button>`}).join('');
+  n.ui.app=app;n.ui.tab=btab;
+  desk.querySelectorAll('input:not([type=checkbox]),textarea').forEach(function(el){var k=fkey(el);if(k in n.ui.vals)el.value=n.ui.vals[k]});
+  var wb=desk.querySelector('.wb');if(wb)wb.scrollTop=n.ui.scroll;
+  if(n.inbox.length>=MAX)desk.insertAdjacentHTML('afterbegin',"<div class='full'>Storage full (5/5). New emails will fail until you delete one in Files.</div>");
+  if(app==='terminal'){var t=document.getElementById('tout');sugg();t.scrollTop=t.scrollHeight;document.getElementById('tcmd').focus()}
+}
+function openOS(id){var n=node(id);if(!n)return;n.ui=n.ui||{app:null,tab:'net',vals:{},sel:{},scroll:0};osId=id;app=n.ui.app;btab=n.ui.tab;os.hidden=false;osAt=Date.now();renderOS();chips()}
+function closeOS(){osId=null;os.hidden=true;chips()}
+function quitOS(){var n=node(osId);if(n)n.ui=null;closeOS()}
+function fkey(t){return t.id||(t.dataset.f?t.dataset.f+t.dataset.id:'')}
+function chips(){var c=$('chips');if(c)c.innerHTML=nodes.filter(function(n){return n.ui&&n.id!==osId}).map(function(n){return `<button data-scr='${n.id}'>${esc(n.name)} screen</button>`}).join('')}
+function sendMail(n){
+  var to=document.getElementById('mto').value,sub=document.getElementById('msub').value.trim(),body=document.getElementById('mbody').value,st=document.getElementById('mstat'),t=byTarget(to);
+  function fail(m){st.textContent=m;st.style.color='var(--a1)'}
+  if(!n.addr)return fail('This device has no IP address.');
+  if(!to.trim())return fail('Enter a recipient IP or name.');
+  if(!t){logAdd('mail',[n],'Failed','Address not found: '+to);return fail('Address not found.')}
+  if(t.type!=='computer'&&t.type!=='phone')return fail('Delivery failed: no mail service on that device.');
+  var r=t===n?1:reach(n,t);
+  var lost=!r||(t!==n&&!t.addr);
+  var mail={mid:mailId++,from:n.name+' ['+n.addr+']',sub:sub||'(no subject)',body:body};
+  function wipe(){['mto','msub','mbody'].forEach(function(i){document.getElementById(i).value='';if(n.ui)delete n.ui.vals[i]})}
+  if(t===n){if(n.inbox.length>=MAX){logAdd('mail',[n],'Failed','Storage full',mail.sub);return fail('Delivery failed: storage is full.')}logAdd('mail',[n],'Delivered','',mail.sub);t.inbox.push(mail);wipe();st.textContent='Message sent to '+t.name+'.';st.style.color='var(--a2)';return}
+  n.mstat='Sending to '+t.name+'...';
+  if(!send(n,t,'mail',mail,lost)){n.mstat='';return fail('All four colours are in flight. Wait for one to arrive.')}
+  wipe();
+}
+os.addEventListener('click',function(e){
+  if(Date.now()-osAt<400)return;
+  if(e.target.id==='osx'){quitOS();return}
+  var b=e.target.closest('[data-act]'),n=node(osId);if(!b||!n)return;var a=b.dataset.act;
+  if(a==='app'){app=b.dataset.app;n.ui.scroll=0;renderOS()}
+  else if(a==='home'){app=null;n.ui.scroll=0;renderOS()}
+  else if(a==='tab'){btab=b.dataset.t;n.ui.scroll=0;renderOS()}
+  else if(a==='fdel'){n.inbox=n.inbox.filter(function(m){return !n.ui.sel[m.mid]});n.ui.sel={};render();renderOS()}
+  else if(a==='fadd'){var v=document.getElementById('fnew').value.split(' ').join(''),err=validRule(v);if(err){document.getElementById('fmsg').textContent=err;return}if(n.fw.rules.indexOf(v)<0)n.fw.rules.push(v);delete n.ui.vals.fnew;renderOS()}
+  else if(a==='frm'){n.fw.rules.splice(+b.dataset.i,1);renderOS()}
+  else if(a==='send')sendMail(n);
+  else if(a==='ping'){var q=b.dataset.q||document.getElementById('pto').value.trim(),ps=document.getElementById('pstat');if(!q){ps.textContent='Enter an IP address or name.';return}var res=doPing(n,q);n.term=n.term.concat(['> ping '+q],res.lines);if(!res.sent)ps.textContent=res.lines[res.lines.length-1]}
+  else if(a==='ok'){sims=sims.filter(function(s){return s.id!==+b.dataset.sim});sel=null;selType=null;render();renderOS()}
+});
+os.addEventListener('change',function(e){
+  var t=e.target,f=t.dataset.f,n=node(osId);if(t.dataset.mi&&n){n.ui.sel[t.dataset.mi]=t.checked;renderOS();return}if(!f||!n)return;delete n.ui.vals[fkey(t)];
+  var d=t.dataset.id?node(+t.dataset.id):null,v=t.value,x=Math.round(+v);
+  if(f==='fmode')n.fw.mode=v;
+  else if(f==='fhide')n.fw.hidden=t.checked;
+  else if(d&&f==='dname'){d.name=v.trim().slice(0,20)||d.name}
+  else if(d&&f==='dmode')d.mode=v;
+  else if(d&&f==='dip')d.ip=v.trim();
+  else if(d&&f==='rname'){d.name=v.trim().slice(0,20)||d.name}
+  else if(d&&f==='rpre'){if(okPrefix(v.trim()))d.prefix=v.trim().split('.').map(Number).join('.')}
+  else if(d&&f==='rs'){if(x>=2&&x<=d.de)d.ds=x}
+  else if(d&&f==='re'){if(x>=d.ds&&x<=254)d.de=x}
+  else if(d&&f==='rmax'){if(x>=1&&x<=254)d.max=x}
+  else if(d&&f==='rnet')d.internet=t.checked;
+  render();renderOS();
+});
+os.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){closeOS();return}
+  if(e.key==='Enter'&&e.target.id==='tcmd'&&node(osId))delete node(osId).ui.vals.tcmd;
+  if(e.key==='Enter'&&e.target.id==='tcmd'){var n=node(osId);if(!n)return;runCmd(n,e.target.value);renderOS()}
+  if(e.key==='Enter'&&e.target.id==='fnew'){var b=os.querySelector('[data-act=fadd]');if(b)b.click()}
+});
+var DEFP=['192.168.192','192.67.100','172.16.10','10.0.1','10.0.2','10.0.3'];
+function okOct(s){return /^\d{1,3}$/.test(s)&&+s<=255}
+function okPrefix(s){var p=s.split('.');return p.length===3&&p.every(okOct)}
+function okIP(s){var p=s.split('.');return p.length===4&&p.every(okOct)}
+function defPrefix(n){var used=nodes.filter(function(x){return x.type==='router'&&x.prefix}).map(function(x){return x.prefix});for(var i=0;i<DEFP.length;i++)if(used.indexOf(DEFP[i])<0)return DEFP[i];return '10.'+n.id+'.0'}
+function gatewayOf(d){
+  var seen={},q=[d.id];seen[d.id]=1;
+  while(q.length){var c=q.shift();
+    for(var i=0;i<links.length;i++){var l=links[i],o=l.a===c?l.b:(l.b===c?l.a:null);if(o===null||seen[o])continue;seen[o]=1;var m=node(o);if(!m)continue;
+      if(m.type==='router')return m;
+      if(m.type==='switch')q.push(o);}}
+  return null;
+}
+function compute(){
+  nodes.forEach(function(n){if(!n.mode)n.mode='auto';if(n.ip===undefined)n.ip='';if(n.type==='router'){if(!n.prefix)n.prefix=defPrefix(n);if(!n.ds)n.ds=2;if(!n.de)n.de=254;if(!n.max)n.max=50;if(n.internet===undefined)n.internet=true}if((n.type==='computer'||n.type==='phone')&&!n.fw){n.fw={mode:'black',rules:[],hidden:false};n.inbox=[];n.term=[]}});
+  var devs=[];
+  nodes.forEach(function(n){n.warn='';n.addr=null;n.gw=null;
+    if(n.type==='router')n.addr=n.prefix+'.1';
+    else if(n.type!=='switch'){devs.push(n);var g=gatewayOf(n);n.gw=g?g.id:null}});
+  nodes.forEach(function(r){if(r.type!=='router')return;
+    var mem=devs.filter(function(d){return d.gw===r.id}),used={};used[r.addr]=1;mem.forEach(function(d,i){if(i>=r.max){d.gw=null;d.warn='Router full (max '+r.max+' devices)'}});mem=mem.filter(function(d){return d.gw===r.id});r.count=mem.length;
+    mem.forEach(function(d){if(d.mode==='manual'&&okIP(d.ip))used[d.ip]=1});
+    var auto=mem.filter(function(d){return d.mode!=='manual'});
+    auto.forEach(function(d){var a=r.prefix+'.'+d.host;if(d.net===r.prefix&&d.host>=r.ds&&d.host<=r.de&&!used[a]){used[a]=1}else d.host=0});
+    auto.forEach(function(d){if(d.host)return;for(var h=r.ds;h<=r.de;h++){var a=r.prefix+'.'+h;if(!used[a]){used[a]=1;d.host=h;d.net=r.prefix;return}}d.warn='DHCP pool full'});
+    auto.forEach(function(d){if(d.host)d.addr=r.prefix+'.'+d.host});
+  });
+  devs.forEach(function(d){
+    if(d.mode==='manual'){
+      if(!okIP(d.ip))d.warn=d.ip?'Invalid IP address':'Enter an IP address';
+      else{d.addr=d.ip;var r=node(d.gw);if(!r){if(!d.warn)d.warn='No router connected'}else if(d.ip.indexOf(r.prefix+'.')!==0)d.warn='Outside '+r.prefix+'.x network'}
+    }else if(d.gw===null&&!d.warn)d.warn='No router connected (no DHCP)';
+  });
+  var cnt={};nodes.forEach(function(n){if(n.addr)cnt[n.addr]=(cnt[n.addr]||0)+1});
+  nodes.forEach(function(n){if(n.addr&&cnt[n.addr]>1&&!n.warn)n.warn='IP conflict'});
+}
+function ipLabel(n){if(n.type==='switch')return '';return '<text class="ip" y="62"'+(n.warn?' style="fill:var(--a1)"':'')+'>'+(n.warn?'! ':'')+esc(n.addr||'no IP')+'</text>'}
+function inspector(){
+  var n=selType==='node'?node(sel):null,l=selType==='link'?links.filter(function(x){return x.id===sel})[0]:null,key=n?('n'+n.id+n.mode):'';
+  if(key!==cfgKey){cfgKey=key;var h='';
+    if(n&&n.type==='router')h=ic('globe',24)+'<label>Network (first three numbers)<input id="pf" value="'+esc(n.prefix)+'" aria-label="Network prefix"></label><label class="chk"><input type="checkbox" id="inet"'+(n.internet?' checked':'')+'> Internet</label>';
+    else if(n&&n.type!=='switch'){h=ic('tag',24)+'<label>IP mode<select id="md" aria-label="IP mode"><option value="auto"'+(n.mode==='auto'?' selected':'')+'>Auto (DHCP)</option><option value="manual"'+(n.mode==='manual'?' selected':'')+'>Manual IP</option></select></label>'+(n.mode==='manual'?'<label>IP address<input id="ipin" placeholder="192.168.1.10" value="'+esc(n.ip)+'" aria-label="IP address"></label>':'')}
+    cfg.innerHTML=h;}
+  var t='';
+  if(n){
+    if(n.type==='router')t='Ports '+portsUsed(n)+'/2 · Gateway '+n.addr+' · Mask 255.255.255.0 · DHCP pool .'+n.ds+'–.'+n.de+' · '+(n.count||0)+(n.count===1?' device':' devices');
+    else if(n.type==='switch')t='Ports '+portsUsed(n)+'/6 · Switch: connects wired devices (no IP of its own).';
+    else{var g=n.gw!==null?node(n.gw):null;t='IP '+(n.addr||'none')+(g?' · Mask 255.255.255.0 · Gateway '+g.addr:'')}
+    if(n.warn)t+=' · ⚠ '+n.warn;
+  }else if(l){t=(l.kind==='wired'?'Wired':'Wireless')+' link: '+node(l.a).name+' ↔ '+node(l.b).name}
+  info.innerHTML=t.split(' · ').map(function(x){var k=/^Ports/.test(x)?'port':/Gateway/.test(x)?'door':/Mask/.test(x)?'lock':/DHCP pool/.test(x)?'tag':/device/.test(x)&&!/⚠/.test(x)?'pc':/⚠/.test(x)?'warn':/link/.test(x)?'cable':'info';return '<div>'+ic(k)+'<span>'+esc(x.replace('⚠ ',''))+'</span></div>'}).join('');info.style.display=t?'block':'none';
+}
+cfg.addEventListener('input',function(e){var n=node(sel);if(!n)return;
+  if(e.target.id==='pf'){var v=e.target.value.trim(),ok=okPrefix(v);e.target.style.borderColor=ok?'':'var(--a1)';if(ok)n.prefix=v.split('.').map(Number).join('.')}
+  if(e.target.id==='ipin')n.ip=e.target.value.trim();
+  render();});
+cfg.addEventListener('change',function(e){var n=node(sel);if(!n)return;if(e.target.id==='md'){n.mode=e.target.value;render()}if(e.target.id==='inet'){n.internet=e.target.checked;render()}});
+function fit(moved){
+  var w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;
+  function cx(v){return Math.max(62,Math.min(w-62,v))}
+  function cy(v){return Math.max(38,Math.min(h-72,v))}
+  function free(n,x,y,list){return list.every(function(o){return Math.abs(o.x-x)>=110||Math.abs(o.y-y)>=104})}
+  var done=nodes.filter(function(n){return n!==moved}),all=moved?done.concat(moved):done,placed=[];
+  all.forEach(function(n){
+    var x=cx(n.x),y=cy(n.y);
+    if(!free(n,x,y,placed)){var best=null,bd=1e12;
+      for(var gy=38;gy<=Math.max(38,h-72);gy+=13)for(var gx=62;gx<=Math.max(62,w-62);gx+=13){var d=(gx-x)*(gx-x)+(gy-y)*(gy-y);if(d<bd&&free(n,gx,gy,placed)){bd=d;best=[gx,gy]}}
+      if(best){x=best[0];y=best[1]}}
+    n.x=x;n.y=y;placed.push(n);
+  });
+}
+var held=false;
+cv.addEventListener('pointerdown',function(){held=true},true);
+['pointerup','pointercancel'].forEach(function(t){window.addEventListener(t,function(e){if(!held)return;held=false;var x=e.clientX,y=e.clientY;setTimeout(function(){var r=cv.getBoundingClientRect(),m=null,bd=1e12;nodes.forEach(function(n){var d=Math.pow(n.x-(x-r.left),2)+Math.pow(n.y-(y-r.top),2);if(d<bd){bd=d;m=n}});fit(m);render()},0)})});
+new ResizeObserver(function(){if(!held){if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))fit();render()}}).observe(wrap);
+var pkey='';
+function props(){
+  var p=document.getElementById('props'),n=selType==='node'?node(sel):null,show=sel!==null&&tool==='select'&&!held;
+  p.hidden=!show;if(!show)return;
+  var key=selType+sel;
+  if(key!==pkey){pkey=key;p.style.cssText='';
+    var H=wrap.clientHeight,W=wrap.clientWidth,T=wrap.offsetTop,under=p.parentNode.clientHeight-T-H;
+    var l=n?null:links.filter(function(x){return x.id===sel})[0],m=n||node(l.a);
+    if(W>=640){p.style.top=(T+8)+'px';p.style.maxHeight=(H-16)+'px';if(m.x>W/2){p.style.left='10px';p.style.right='auto'}}
+    else{var N=p.parentNode.clientHeight,high=m.y>H/2,room=high?T+m.y-44:N-(T+m.y+62);
+      p.style[high?'top':'bottom']='4px';p.style[high?'bottom':'top']='auto';p.style.maxHeight=Math.min(N-8,Math.max(room,330))+'px'}
+    document.getElementById('pico').innerHTML='<svg viewBox="0 0 48 48">'+icon(n?n.type:'link')+'</svg>';
+    document.getElementById('del').innerHTML='<svg viewBox="0 0 48 48">'+icon('clear')+'</svg>Delete'}
+  document.getElementById('ptitle').textContent=n?n.name:'Link';
+}
+document.getElementById('px').addEventListener('click',function(){sel=null;selType=null;render()});
+/* drag sub-windows by their title bars */
+['#props','#os'].forEach(function(q){
+  var el=document.querySelector(q),d=null;
+  el.addEventListener('pointerdown',function(e){var g=e.target.closest('.grab,.tb');if(!g||e.target.closest('button'))return;var r=el.getBoundingClientRect();d=[e.clientX-r.left,e.clientY-r.top];g.setPointerCapture(e.pointerId)});
+  el.addEventListener('pointermove',function(e){if(!d)return;var P=el.parentNode.getBoundingClientRect();
+    el.style.transform='none';el.style.right=el.style.bottom='auto';
+    el.style.left=Math.max(0,Math.min(P.width-el.offsetWidth,e.clientX-d[0]-P.left))+'px';
+    el.style.top=Math.max(0,Math.min(P.height-el.offsetHeight,e.clientY-d[1]-P.top))+'px'});
+  ['pointerup','pointercancel'].forEach(function(t){el.addEventListener(t,function(){d=null})});
+  window.addEventListener('resize',function(){if(!el.contains(document.activeElement))el.style.cssText=''});
+});
+var sims=[],drops=[],simId=1,speed=1,SPEEDS=[0.5,1,2,4],TRIP=10000,raf=0,last=0,fx=$('fx'),spd=$('spd');
+var MAILPX=['################','##++++++++++++##','#+#++++++++++#+#','#++#++++++++#++#','#+++#++++++#+++#','#++++##++##++++#','#+++#++##++#+++#','#++#++++++++#++#','#+#++++++++++#+#','################'];
+function walk(a,b,pass){var prev={},q=[a];prev[a]=0;while(q.length){var c=q.shift();if(c===b){var p=[];while(c){p.unshift(c);c=prev[c]}return p}for(var i=0;i<links.length;i++){var l=links[i],o=l.a===c?l.b:(l.b===c?l.a:null);if(o===null||prev[o]!==undefined)continue;var m=node(o);if(o===b||(m&&pass.indexOf(m.type)>=0)){prev[o]=c;q.push(o)}}}return null}
+function route(a,b){
+  if(l2(a,b))return {ids:walk(a.id,b.id,['switch']),jump:-1};
+  var r=reach(a,b),ga=gwOf(a),gb=gwOf(b);if(!r)return null;
+  var A=walk(a.id,ga,['switch']),B=walk(gb,b.id,['switch']);if(!A||!B)return null;
+  if(ga===gb)return {ids:A.concat(B.slice(1)),jump:-1};
+  if(r===2){var M=walk(ga,gb,['switch','router']);return {ids:A.concat(M.slice(1),B.slice(1)),jump:-1}}
+  return {ids:A.concat(B),jump:A.length-1};
+}
+function send(src,dst,kind,mail,lost){
+  var path=lost?{ids:[src.id,dst.id],jump:-1}:route(src,dst);if(!path)return false;
+  var free=[1,2,3,4].filter(function(c){return !sims.some(function(s){return s.c===c})}),col;
+  if(free.length)col=free[Math.floor(Math.random()*free.length)];
+  else{var old=sims.filter(function(s){return s.state==='done'})[0];if(!old)return false;col=old.c;sims.splice(sims.indexOf(old),1)}
+  sims.push({lost:lost,log:logAdd(kind,path.ids.map(node),'In flight','',mail&&mail.sub,path.jump,col,lost),id:simId++,from:src.id,to:dst.id,c:col,kind:kind,mail:mail,ids:path.ids,jump:path.jump,p:0,state:'fly'});
+  closeOS();sel=null;selType=null;render();kick();return true;
+}
+function nodeCol(id){for(var i=sims.length-1;i>=0;i--){var s=sims[i];if(s.from===id||(s.to===id&&s.state==='done'))return s.c}return 0}
+function pendingFor(id){return sims.filter(function(s){return s.state==='done'&&(s.from===id||s.to===id)})[0]}
+function intact(s){for(var i=0;i<s.ids.length;i++){var a=node(s.ids[i]);if(!a)return false;if(!i)continue;var p=s.ids[i-1],b=node(p);if(i-1===s.jump){if(!a.internet||!b.internet)return false}else if(!links.some(function(l){return (l.a===p&&l.b===a.id)||(l.b===p&&l.a===a.id)}))return false}return true}
+function fail(s,why,line){
+  var at=s.p>=1?[node(s.to).x,node(s.to).y-38]:s.pos;
+  s.log.status='Failed';s.log.why=why;logUI();
+  sims.splice(sims.indexOf(s),1);var src=node(s.from),dst=node(s.to);
+  if(src){if(s.kind==='ping')src.term.push(line);else src.mstat=why}
+  if(at)drops.push({x:at[0],y:at[1],t:3500});
+  flashMsg(why);
+}
+function arrive(s){
+  var src=node(s.from),dst=node(s.to);
+  if(s.lost)fail(s,'Destination unreachable.','Destination host unreachable.');
+  else if(s.kind==='mail'&&!blocked(src,dst)&&dst.inbox.length>=MAX)fail(s,'Delivery failed: '+dst.name+' is full. It must delete an email first.');
+  else if(blocked(src,dst)){fail(s,s.kind==='ping'?'Ping blocked by the firewall on '+dst.name:'Delivery failed: connection timed out.','Request timed out.')}
+  else{
+    s.state='done';s.log.status='Delivered';logUI();
+    var hops=s.ids.length-1;
+    s.info={from:src.name+' ['+src.addr+']',to:dst.name+' ['+dst.addr+']',path:s.ids.map(function(i){return node(i).name}).join(' > '),hops:hops+(hops===1?' hop':' hops'),net:s.jump>=0};
+    if(s.kind==='ping')src.term.push('Reply from '+dst.addr+': time='+LAT[reach(src,dst)]+'ms');
+    else{dst.inbox.push(s.mail);src.mstat='Message sent to '+dst.name+(s.jump>=0?' over the internet':'')+'.'}
+    flashMsg((s.kind==='ping'?'Ping':'Mail')+' received by '+dst.name+'. Tap a coloured device.');
+  }
+  render();if(osId===s.from||osId===s.to)renderOS();
+}
+function envelope(x,y,c){return '<g transform="translate('+(x-16)+' '+(y-10)+') scale(2)" style="--paper:var(--s'+c+')" shape-rendering="crispEdges"><rect x="1" y="1" width="16" height="10" fill="var(--ink)" opacity=".3"/>'+rects(MAILPX)+'</g>'}
+function place(s){
+  var pts=s.ids.map(node),len=[],tot=0,i;
+  for(i=1;i<pts.length;i++){var d=Math.max(1,Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));len.push(d);tot+=d}
+  var at=Math.min(1,s.p)*tot;
+  for(i=0;i<len.length-1&&at>len[i];i++)at-=len[i];
+  var a=pts[i],b=pts[i+1],f=Math.min(1,at/len[i]);
+  return [a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f];
+}
+function drawFx(){
+  var h='';
+  sims.forEach(function(s){if(s.state!=='fly')return;
+    if(s.jump>=0){var a=node(s.ids[s.jump]),b=node(s.ids[s.jump+1]);h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="var(--s'+s.c+')" stroke-width="4" stroke-dasharray="2 10"/>'}
+    var p=place(s);h+=envelope(p[0],p[1],s.c)});
+  drops.forEach(function(d){h+=broken(d.x,d.y)});
+  fx.innerHTML=h;
+}
+function step(now){
+  var dt=Math.min(250,Math.max(0,now-last));last=now;raf=0;
+  sims.slice().forEach(function(s){if(s.state!=='fly')return;
+    if(!s.lost&&!intact(s)){fail(s,'The path was broken. Packet lost.','Destination host unreachable.');render();return}
+    s.p+=dt*speed/TRIP;s.pos=place(s);if(s.p>=(s.lost?.5:1))arrive(s)});
+  drops=drops.filter(function(d){d.t-=dt;return d.t>0});
+  drawFx();
+  if(drops.length||sims.some(function(s){return s.state==='fly'}))kick(true);
+}
+function kick(cont){if(raf)return;if(!cont)last=performance.now();raf=requestAnimationFrame(step)}
+function showGot(n,s){
+  var i=s.info,head=s.kind==='ping'?'Ping received':'Mail received';
+  $('ostitle').textContent=n.name+' › '+head;
+  desk.innerHTML="<div class='wb'><div class='got'><svg viewBox='0 0 16 10' width='96' height='60' style='--paper:var(--s"+s.c+")' shape-rendering='crispEdges'>"+rects(MAILPX)+"</svg><h3>"+head+"</h3><table class='tbl'><tr><th>From</th><td>"+esc(i.from)+"</td></tr><tr><th>To</th><td>"+esc(i.to)+"</td></tr>"+(s.kind==='mail'?"<tr><th>Subject</th><td>"+esc(s.mail.sub)+"</td></tr>":'')+"<tr><th>Path</th><td>"+esc(i.path)+"</td></tr><tr><th>Length</th><td>"+i.hops+(i.net?', via internet':'')+"</td></tr></table><button data-act='ok' data-sim='"+s.id+"'>OK</button></div></div>";
+  task.innerHTML='';
+}
+function spdUI(){spd.innerHTML=ic('ball',16)+'Speed '+speed+'x'}
+spd.addEventListener('click',function(){speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];spdUI()});
+spdUI();
+function render(){
+  compute();
+  sims=sims.filter(function(s){return s.state!=='done'||(node(s.from)&&node(s.to))});
+  Array.prototype.forEach.call(bar.querySelectorAll('.btn'),function(b){b.classList.toggle('on',b.dataset.tool===tool)});
+  hint.style.display=nodes.length?'none':'block';
+  var h='';
+  links.forEach(function(l){
+    var a=node(l.a),b=node(l.b);if(!a||!b)return;
+    var on=selType==='link'&&sel===l.id,c=l.kind==='wired'?'var(--wire)':'var(--wifi)',d=l.kind==='wired'?'':' stroke-dasharray="7 6"';
+    h+='<g data-link="'+l.id+'"><line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="transparent" stroke-width="18"/>'+
+       (on?'<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="var(--accent)" stroke-width="8" stroke-opacity=".3" stroke-linecap="round"/>':'')+
+       '<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+c+'" stroke-width="3"'+d+' stroke-linecap="round"/></g>';
+  });
+  nodes.forEach(function(n){
+    var on=(selType==='node'&&sel===n.id)||linkFrom===n.id;
+    h+='<g class="node" data-id="'+n.id+'" transform="translate('+n.x+' '+n.y+')">'+
+       (on?'<rect x="-34" y="-34" width="68" height="68" rx="14" fill="var(--accent)" fill-opacity=".12" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 3"/>':'')+
+       (nodeCol(n.id)?'<path d="M-28 -32h56v4h4v56h-4v4h-56v-4h-4v-56h4z" fill="var(--s'+nodeCol(n.id)+')" stroke="var(--ink)" stroke-width="2"/>':'')+
+       '<rect x="-30" y="-30" width="60" height="60" fill="transparent"/><g transform="translate(-24 -24)"'+(nodeCol(n.id)?' style="--paper:var(--s'+nodeCol(n.id)+')"':'')+'>'+icon(n.type)+'</g><text class="lbl" y="48">'+esc(n.name.length>12?n.name.slice(0,11)+'…':n.name)+'</text>'+ipLabel(n)+(n.inbox&&n.inbox.length>=MAX?'<text y="-38" text-anchor="middle" font-size="12" font-weight="700" fill="#d62828">FULL</text>':'')+'</g>';
+  });
+  cv.innerHTML=h;
+  var show=sel!==null;
+  insp.style.display=show?'inline':'none';
+  if(show&&selType==='node'){var n=node(sel);if(n&&document.activeElement!==nm)nm.value=n.name;nm.style.display=''}
+  else nm.style.display='none';
+  inspector();
+  props();
+  chips();
+  updateStatus();
+}
+nm.addEventListener('input',function(){var n=node(sel);if(n){n.name=nm.value;render()}});
+function del(){
+  if(sel===null)return;
+  if(selType==='node'){nodes=nodes.filter(function(n){return n.id!==sel});links=links.filter(function(l){return l.a!==sel&&l.b!==sel})}
+  else links=links.filter(function(l){return l.id!==sel});
+  sel=null;selType=null;linkFrom=null;render();
+}
+document.getElementById('del').addEventListener('click',del);
+document.addEventListener('keydown',function(e){
+  if(osId!==null||!$('nfile').hidden||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+  if(e.key==='Delete'||e.key==='Backspace')del();
+  if(e.key==='Escape'){setTool('select');sel=null;render()}
+});
+function pt(e){var r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+var drag=null,moved=false;
+cv.addEventListener('pointerdown',function(e){
+  closeChooser();
+  var p=pt(e),ne=e.target.closest('[data-id]'),le=e.target.closest('[data-link]');
+  if(ne){
+    var n=node(+ne.dataset.id);
+    if(tool==='link'){
+      if(linkFrom===null){linkFrom=n.id}
+      else if(linkFrom!==n.id){
+        var a=node(linkFrom),dup=links.some(function(l){return (l.a===a.id&&l.b===n.id)||(l.a===n.id&&l.b===a.id)});
+        if(!dup){
+          var o=opts(a,n);
+          if(o.length===1){addLink(a.id,n.id,o[0]);linkFrom=null}
+          else{pending={a:a.id,b:n.id};chooser.style.left=((a.x+n.x)/2)+'px';chooser.style.top=((a.y+n.y)/2)+'px';chooser.style.display='flex'}
+        }else linkFrom=null;
+      }
+      render();return;
+    }
+    sel=n.id;selType='node';
+    drag={id:n.id,dx:p.x-n.x,dy:p.y-n.y,sx:p.x,sy:p.y};moved=false;
+    cv.setPointerCapture(e.pointerId);render();return;
+  }
+  if(le){sel=+le.dataset.link;selType='link';render();return}
+  if(TYPES[tool]){
+    counts[tool]++;
+    var nn={id:uid++,type:tool,x:Math.max(40,Math.min(cv.clientWidth-40,p.x)),y:Math.max(40,Math.min(cv.clientHeight-80,p.y)),name:TYPES[tool]+' '+counts[tool]};
+    nodes.push(nn);sel=nn.id;selType='node';render();return;
+  }
+  sel=null;selType=null;linkFrom=null;render();
+});
+cv.addEventListener('pointermove',function(e){
+  if(!drag)return;
+  var p=pt(e),n=node(drag.id);if(!n)return;
+  if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy)>5)moved=true;if(!moved)return;n.x=Math.max(30,Math.min(cv.clientWidth-30,p.x-drag.dx));
+  n.y=Math.max(30,Math.min(cv.clientHeight-70,p.y-drag.dy));
+  render();
+});
+function end(e){var d=drag;drag=null;if(d&&!moved&&e.type==='pointerup'&&tool==='select'){var n=node(d.id);if(n&&(n.type==='computer'||n.type==='phone'))openOS(n.id)}}
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+function $(i){return document.getElementById(i)}
+function sprites(){return {
+ chal:['.##############.','.#aaaaaaaaaaaa#.','##aaaaaaaaaaaa##','#.#aaaaaaaaaa#.#','#..#aaaaaaaa#..#','.##.#aaaaaa#.##.','....##aaaa##....','......#aa#......','......#aa#......','....########....','...#++++++++#...','...##########...'],
+ cam:['................','.....#####......','.##############.','.#++++++++++++#.','.#+++####+++++#.','.#++##aa##+++a#.','.#++#aaaa#++++#.','.#++##aa##++++#.','.#+++####+++++#.','.#++++++++++++#.','.##############.'],
+ photo:['................','.....#####......','.##############.','.#++++++++++++#.','.#+++####+++++#.','.#++##aa##+++a#.','.#++#aaaa#++++#.','.#++##aa##++++#.','.#+++####+++++#.','.#++++++++++++#.','.##############.'],
+ save:['.##############.','.#+aaaaaaaa+###.','.#+aaaaaaaa+#+#.','.#+aaaaaaaa+###.','.#++++++++++++#.','.#++########++#.','.#++#++++++#++#.','.#++#++++++#++#.','.#++########++#.','.##############.'],
+ load:['................','.######.........','.#aaaa#.........','.##############.','.#++++++++++++#.','.##############.','.#aaaaaaaaaaaa#.','.#aaaaaaaaaaaa#.','.#aaaaaaaaaaaa#.','.#aaaaaaaaaaaa#.','.##############.'],
+ admin:['.##############.','.#++++++++++++#.','.#++++++++++a+#.','.#+++a+++a++a+#.','.#+a+a+a+a+aa+#.','.#+a+a+a+a+aa+#.','.#+aaaaaaaaaaa#.','.##############.','.......##.......','....########....'],
+ ping:['................','.....######.....','...##......##...','..#...####...#..','....##....##....','...#..####..#...','.....#....#.....','.......##.......','......#aa#......','......#aa#......','.......##.......'],
+ exp:['................','.######.........','.#aaaa#.........','.##############.','.#++++++++++++#.','.##############.','.#aaaaaaaaaaaa#.','.#aaaaaaaaaaaa#.','.#aaaaaaaaaaaa#.','.#aaaaaaaaaaaa#.','.##############.'],
+ me:['################','#++++++++++++++#','#+####++++++++#','#+#aa#++######+#','#+#aa#++++++++#','#+####++####++#','#+####++++++++#','#++++++++++++++#','################'],
+ post:['################','#aa++++++++++aa#','#++aa++++++aa++#','#++++aa++aa++++#','#++++++aa++++++#','#++++++++++++++#','#++++++++++++++#','################'],
+ files:['................','.######.........','.#aaaa#.........','.##############.','.#++++++++++++#.','.##############.','.#aaaaaaaaaaaa#.','.#aaaaaaaaaaaa#.','.#aaaaaaaaaaaa#.','.#aaaaaaaaaaaa#.','.##############.'],
+ file:['...########.....','...#++++++##....','...#++++++#+#...','...#++++++####..','...#++++++++#...','...#+aaaaaa+#...','...#++++++++#...','...#+aaaaaa+#...','...#++++++++#...','...#+aaaa+++#...','...#++++++++#...','...##########...'],
+ log:['......####......','..#####++#####..','..#++######++#..','..#++++++++++#..','..#+a+######+#..','..#++++++++++#..','..#+a+######+#..','..#++++++++++#..','..#+a+####+++#..','..#++++++++++#..','..############..'],
+ router:['................','...a........a...','...#........#...','...#........#...','.##############.','.#++++++++++++#.','.#+a+a+a++++++#.','.#++++++++++++#.','.##############.'],
+ switch:['.##############.','.#++++++++++++#.','.#+a+a+a+a+a+a#.','.#++++++++++++#.','.#+#+#+#+#+#++#.','.#++++++++++++#.','.##############.'],
+ computer:['..############..','..#++++++++++#..','..#+aa+++++++#..','..#++++++++++#..','..#++++++++++#..','..############..','.......##.......','....########....','...#++++++++#...','...##########...'],
+ phone:['....########....','....#++++++#....','....#+aaaa+#....','....#++++++#....','....#++++++#....','....#++++++#....','....#++++++#....','....#++++++#....','....#++##++#....','....########....'],
+ select:['#...............','##..............','#+#.............','#++#............','#+++#...........','#++++#..........','#+++++#.........','#++++++#........','#+++++++#.......','#++++#####......','#++#++#.........','#+#.#++#........','##...#++#.......','#.....#++#......','.......##.......'],
+ link:['.####...........','.#aa#...........','.####...........','....#...........','.....#..........','......#.........','.......#........','........#.......','.........#......','..........####..','..........#aa#..','..........####..'],
+ clear:['......####......','..############..','...#++++++++#...','...#+#+##+#+#...','...#+#++++#+#...','...#+#++++#+#...','...#++++++++#...','...##########...'],
+ term:['.##############.','.#aaaaaaaaaaaa#.','.##############.','.#++++++++++++#.','.#+#++++++++++#.','.#++#+++++++++#.','.#+#++####++++#.','.#++++++++++++#.','.##############.'],
+ fw:['.##############.','.#aaaa#aaaa#aa#.','.##############.','.#aa#aaaa#aaaa#.','.##############.','.#aaaa#aaaa#aa#.','.##############.','.#aa#aaaa#aaaa#.','.##############.'],
+ set:['......####......','..##.######.##..','..############..','...##########...','.######++######.','.#####+aa+#####.','.#####+aa+#####.','.######++######.','...##########...','..############..','..##.######.##..','......####......'],
+ web:['.##############.','.#aaaaaaaaaaaa#.','.##############.','.#+##########+#.','.##############.','.#++++++++++++#.','.#+####+++++++#.','.#++++++++++++#.','.#+########+++#.','.#++++++++++++#.','.##############.'],
+ net:['.....######.....','.....#aaaa#.....','.....######.....','.......##.......','.......##.......','..############..','..##........##..','..##........##..','.####......####.','.#aa#......#aa#.','.####......####.'],
+ help:['..############..','..#++++++++++#..','..#+++####+++#..','..#++##++##++#..','..#++++++##++#..','..#+++++##+++#..','..#++++##++++#..','..#++++++++++#..','..#++++##++++#..','..#++++++++++#..','..############..'],
+ theme:['.##############.','.#aaaaaa++++++#.','.#aaaaaa++++++#.','.#aaaaaa++++++#.','.#bbbbbb#######.','.#bbbbbb#######.','.#bbbbbb#######.','.##############.']
+}}
+function rects(rows){var s='';rows.forEach(function(r,y){var x=0;while(x<16){var c=r.charAt(x);if(c==='.'){x++;continue}var e=x;while(e<16&&r.charAt(e)===c)e++;s+=`<rect x='${x}' y='${y}' width='${e-x}' height='1' class='p${c==='#'?'k':c==='+'?'s':c}'/>`;x=e}});return s}
+function icon(t){var r=sprites()[t],o=Math.floor((16-r.length)/2);return `<g transform='scale(3) translate(0 ${o})'>${rects(r)}</g>`}
+function sp(k,px){var r=sprites()[k],o=Math.floor((16-r.length)/2);return `<svg viewBox='0 0 16 16' width='${px}' height='${px}'><g transform='translate(0 ${o})'>${rects(r)}</g></svg>`}
+function mkBtn(id,label){var b=document.createElement('button');b.className='btn';b.dataset.tool=id;b.innerHTML=`<svg viewBox='0 0 48 48'>${icon(id)}</svg>${label}`;return b}
+APPS.netinfo[0]=ic('info',32);APPS.email[0]=ic('mail',32);APPS.terminal[0]=sp('term',40);APPS.firewall[0]=sp('fw',40);APPS.settings[0]=sp('set',40);APPS.browser[0]=sp('web',40);
+var WIN={net:'w-net',help:'w-help',theme:'w-theme',log:'w-log',me:'w-me',exp:'w-exp',post:'w-post',ping:'w-ping',admin:'w-admin',chal:'w-chal'},WT={net:['NETWORK.EXE','net'],help:['HELP.TXT','help'],theme:['THEMES.CFG','theme'],log:['TRAFFIC.LOG','log'],me:['Profile','me'],exp:['Files','exp'],post:['Papermail','post'],ping:['Ping','ping'],admin:['ADMIN.EXE','admin'],chal:['CHALLENGES','chal']},zc=10,foc='net',pcEl=$('pc'),tasksEl=$('tasks'),startEl=$('start');
+var THEMES=[['sunflower','Sunflower Walk',['#a9cbe8','#8fa6d8','#fbfaf0','#4a63a8']],['disk','Backup Disk',['#bfe6e2','#faf3df','#faf3df','#b8472f']],['hex','Pink Hex',['#f3cdd9','#5d5859','#2b2a2b','#f4aacd']],['bookshop','Bookshop',['#f4ecd0','#fffbee','#fffbee','#8a5a00']],['system','System 4',['#bbb','#fff','#fff','#000']],['orchard','Orchard',['#d5e8bd','#9db56f','#fbf4dc','#a93d30']],['blueprint','Blueprint',['#e2e5ec','#f5f4f0','#f5f4f0','#2f4f96']],['polar','Polar Night',['#1e1c1d','#a33f48','#282627','#ff949d']],['pretzel','Pretzel Café',['#2945a8','#ffcc7a','#fcf1dd','#2945a8']],['uikit','UI Kit',['#f4f6f8','#a0a0a0','#f0f0f0','#0067c0']],['hazard','Hazard',['#0b0b0b','#4a4a4a','#242424','#ffd43b']]];
+function wEl(k){return $(WIN[k])}
+function drawTasks(){tasksEl.innerHTML=Object.keys(WIN).filter(function(k){return !wEl(k).hidden}).map(function(k){var w=wEl(k);return `<button class='tk${foc===k&&!w.classList.contains('min')?' on':''}' data-tk='${k}' aria-label='${WT[k][0]}'>${sp(WT[k][1],16)}${WT[k][0]}</button>`}).join('')}
+function frontWin(k){wEl(k).style.zIndex=++zc;foc=k;drawTasks()}
+function openWin(k){if(k==='admin'&&!isAdmin())return;deskUI(k);var w=wEl(k);w.hidden=false;w.classList.remove('min');frontWin(k)}
+function themeUI(){var cur=document.documentElement.getAttribute('data-theme');$('thbody').innerHTML=`<h3>Themes</h3><p class='m'>Tap a theme to apply it.</p>`+`<div class='list'>`+THEMES.map(function(t){return `<button class='thm${t[0]===cur?' on':''}' data-th='${t[0]}'><span class='arr'>${t[0]===cur?'▶':''}</span><span class='sw'>${t[2].map(function(c){return `<i style='background:${c}'></i>`}).join('')}</span>${t[1]}</button>`}).join('')+`</div>`}
+function setTheme(id){document.documentElement.setAttribute('data-theme',id);try{localStorage.setItem('nb-theme',id)}catch(x){}themeUI()}
+var sv='';try{sv=localStorage.getItem('nb-theme')||''}catch(x){}
+if(THEMES.some(function(t){return t[0]===sv}))document.documentElement.setAttribute('data-theme',sv);
+$('icons').innerHTML=[['net','NETWORK.EXE'],['log','TRAFFIC.LOG'],['help','HELP.TXT'],['theme','THEMES.CFG'],['me','Profile'],['exp','Files'],['post','Papermail'],['ping','Ping'],['chal','Challenges']].map(function(a){return `<button class='dico' data-open='${a[0]}'>${sp(a[0],44)}${a[1]}</button>`}).join('');
+startEl.innerHTML=[['net','Network Builder'],['log','Traffic log'],['help','Help'],['theme','Themes'],['me','Profile'],['exp','Files'],['post','Papermail'],['ping','Ping'],['chal','Challenges']].map(function(a){return `<button data-open='${a[0]}'>${sp(a[0],20)}${a[1]}</button>`}).join('')+`<hr style='border:0;border-top:2px solid var(--sh);margin:3px 0'><button data-pwr='1'>${IC&&ic('power',20)}Shut down</button>`;
+pcEl.addEventListener('click',function(e){
+  var t=e.target,b;
+  if(pcEl.classList.contains('off')){pcEl.classList.remove('off');return}
+  if(!t.closest('#start')&&!t.closest('#startbtn'))startEl.hidden=true;
+  if(b=t.closest('[data-open]')){openWin(b.dataset.open);startEl.hidden=true;return}
+  if(t.closest('#startbtn')){startEl.hidden=!startEl.hidden;return}
+  if(t.closest('[data-pwr]')){pcEl.classList.toggle('off');startEl.hidden=true;return}
+  if(b=t.closest('[data-tk]')){var k=b.dataset.tk,w=wEl(k);if(foc===k&&!w.classList.contains('min'))w.classList.add('min');else{w.classList.remove('min');frontWin(k)}drawTasks();return}
+  if(b=t.closest('[data-wa]')){var s=b.closest('.w95'),a=b.dataset.wa;if(a==='min')s.classList.add('min');else if(a==='max')s.classList.toggle('max');else s.hidden=true;drawTasks();return}
+  if(b=t.closest('[data-th]'))setTheme(b.dataset.th);
+});
+pcEl.addEventListener('pointerdown',function(e){var s=e.target.closest('.w95');if(s&&s.dataset.k!==foc)frontWin(s.dataset.k)});
+function clk(){var d=new Date();$('clock').textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+clk();setInterval(clk,30000);
+
+var PAL={'#':'#1d1a2e',k:'#1d1a2e','+':'#ffffff',w:'#ffffff',r:'#e5484d',g:'#3fae6a',b:'#4a7fe0',y:'#ffd43b',o:'#f59331',n:'#8a5a34',s:'#b9c0cf',d:'#5c6478',p:'#f29bb8',v:'#9b7be0'};
+var ART={
+mail:['################','##++++++++++++##','#+#++++++++++#+#','#++#++++++++#++#','#+++#++++++#+++#','#++++##rr##++++#','#+++#++rr++#+++#','#++#++++++++#++#','#+#++++++++++#+#','################'],
+house:['.......##.......','.....##rr##.....','...##rrrrrr##...','.##rrrrrrrrrr##.','################','..#wwwwwwwwww#..','..#wbbwwwwbbw#..','..#wbbwwwwbbw#..','..#wwwwnnwwww#..','..#wwwwnnwwww#..','..############..'],
+hand:['....##......','...#ww#.....','...#ww#.....','...#ww#.....','...#ww####..','...#ww#ww##.','##.#ww#ww#w#','#w##wwwwwww#','#wwwwwwwwww#','.#wwwwwwwww#','..#wwwwwww#.','...########.'],
+globe:['....######....','..##bbggbb##..','.#bbggggbbbb#.','.#bggggbbbbg#.','#bbbggbbbbggg#','#bbbbbbbbggggg#'.slice(0,14),'#bggbbbbbbggg#','#gggggbbbbbgb#','#bggggbbbbbbb#','.#bggbbbbbbb#.','.#bbbbbggbbb#.','..##bbggbb##..','....######....'],
+lock:['....####....','...#ssss#...','..#s#..#s#..','..#s#..#s#..','.##########.','.#yyyyyyyy#.','.#yyy##yyy#.','.#yyy##yyy#.','.#yyyyyyyy#.','.##########.'],
+glass:['...####.....','..#bbbb#....','.#bwbbbb#...','.#wbbbbb#...','.#bbbbbb#...','.#bbbbbb#...','..#bbbb#....','...######...','.......#nn#.','........#nn#','.........##.'],
+pencil:['.........##.','........#pp#','.......#ss#p','......#yyy#.','.....#yyy#..','....#yyy#...','...#yyy#....','..#wyy#.....','.#www#......','.##w#.......','.####.......'],
+tag:['#########.....','#yyyyyyyy#....','#yww#yyyyy#...','#yww#yyyyyy#..','#yyyyyyyyyyy#.','#yyyyyyyyyyyy#','#yyyyyyyyyyy#.','#yyyyyyyyyy#..','#yyyyyyyyy#...','###########...'],
+warn:['......##......','.....#yy#.....','.....#yy#.....','....#y##y#....','....#y##y#....','...#yy##yy#...','...#yy##yy#...','..#yyyyyyyy#..','..#yyy##yyy#..','.#yyyy##yyyy#.','##############'],
+shield:['##############','#bbbbbbwwwwww#','#bbbbbbwwwwww#','#bbbbbbwwwwww#','#wwwwwwbbbbbb#','.#wwwwwbbbbb#.','.#wwwwwbbbbb#.','..#wwwwbbbb#..','...#wwwbbb#...','....##wb##....','......##......'],
+check:['..........##','.........#g#','........#gg#','##.....#gg#.','#g#...#gg#..','#gg#.#gg#...','.#gg#gg#....','..#ggg#.....','...#g#......','....#.......'],
+cross:['##......##','#r#....#r#','.#r#..#r#.','..#r##r#..','...#rr#...','...#rr#...','..#r##r#..','.#r#..#r#.','#r#....#r#','##......##'],
+star:['.....##.....','.....yy.....','....#yy#....','####yyyy####','#yyyyyyyyyy#','.#yyyyyyyy#.','..#yyyyyy#..','..#yyyyyy#..','.#yyy##yyy#.','.#y##..##y#.','.##......##.'],
+plug:['..##..##..','..ss..ss..','..ss..ss..','##########','#oooooooo#','#oooooooo#','.#oooooo#.','..######..','....##....','....##....'],
+waves:['....########....','..##........##..','.#...######...#.','#..##......##..#','..#...####...#..','....##....##....','.......##.......','......####......','.......##.......'],
+flame:['.....#....','....#r#...','...#rr#...','..#rrr#.#.','.#rroorr#.','#rrooorrr#','#rooyyorr#','#royyyyor#','.#oyyyyo#.','..######..'],
+clock:['...######...','..#wwwwww#..','.#www#wwww#.','#wwww#wwwww#','#wwww#wwwww#','#wwww####ww#','#wwwwwwwwww#','#wwwwwwwwww#','.#wwwwwwww#.','..#wwwwww#..','...######...'],
+bin:['....####....','############','#ssssssssss#','############','.#s#s##s#s#.','.#s#s##s#s#.','.#s#s##s#s#.','.#s#s##s#s#.','.#ssssssss#.','.##########.']
+};
+function px(rows,x,y,s,a){var o='';rows.forEach(function(r,j){var i=0;while(i<r.length){var c=r.charAt(i),e=i;while(e<r.length&&r.charAt(e)===c)e++;if(c!=='.')o+='<rect x="'+(x+i*s)+'" y="'+(y+j*s)+'" width="'+((e-i)*s)+'" height="'+s+'" fill="'+(c==='a'?a||'#ffd43b':PAL[c])+'"/>';i=e}});return o}
+function A(k,x,y,s){return px(ART[k],x,y,s||3)}
+function D(k,x,y,s,a){return px(sprites()[k],x,y,s||3,a)}
+function R(x,y,w,h,f,more){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+f+'"'+(more||'')+'/>'}
+function T(x,y,t,size,f){return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+(size||12)+'" font-weight="700" fill="'+(f||'#1d1a2e')+'" font-family="JetBrains Mono,monospace">'+t+'</text>'}
+function L(d,c,w,dash){return '<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+(w||4)+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>'}
+function plate(x,y,t,f){return R(x,y,40,18,f||'#ffffff',' stroke="#1d1a2e" stroke-width="2"')+T(x+20,y+13,t,12)}
+function many(n,fn){var o='';for(var i=0;i<n;i++)o+=fn(i);return o}
+var BACK=[
+function(){return R(0,0,240,128,'#fff3f6')+many(70,function(i){return R(12+(i%10)*24,10+Math.floor(i/10)*18,3,3,'#d9a3b4')})},
+function(){return R(0,0,240,128,'#bfe6ff')+R(0,96,240,32,'#7cc36a')+R(0,104,240,14,'#8b8f9c')+many(8,function(i){return R(8+i*32,110,16,3,'#ffffff')})},
+function(){return R(0,0,240,128,'#d8ecff')+R(0,92,240,36,'#c9a77a')+many(20,function(i){return R(i*12,92,2,36,'#a98757')})},
+function(){return R(0,0,240,128,'#1f6f54')+many(12,function(i){return R(i*20,0,1,128,'#3d8d70')})+many(7,function(i){return R(0,i*20,240,1,'#3d8d70')})},
+function(){return R(0,0,240,128,'#fffbe8')+many(7,function(i){return R(0,18+i*16,240,2,'#b9d4f2')})+R(24,0,2,128,'#e88b8b')},
+function(){return R(0,0,240,128,'#2b2f3d')+R(0,0,240,8,'#4a5064')+R(0,120,240,8,'#4a5064')+many(12,function(i){return R(8+i*20,2,4,4,'#b9c0cf')+R(8+i*20,122,4,4,'#b9c0cf')})},
+function(){return R(0,0,240,128,'#c8f1ea')+R(0,104,240,24,'#6fb98f')+R(14,14,36,8,'#ffffff')+R(22,8,18,8,'#ffffff')+R(182,22,40,8,'#ffffff')+R(192,16,18,8,'#ffffff')},
+function(){return R(0,0,240,128,'#0d2b1d')+[24,44,64,84].map(function(r){return '<circle cx="120" cy="64" r="'+r+'" fill="none" stroke="#2f7d52" stroke-width="2"/>'}).join('')+R(119,0,2,128,'#2f7d52')+R(0,63,240,2,'#2f7d52')},
+function(){return R(0,0,240,128,'#ffe9d6')+R(0,108,240,20,'#8a8f9c')},
+function(){return R(0,0,240,128,'#1c2150')+many(34,function(i){return R((i*71)%236,(i*37)%120,i%3?2:4,i%3?2:4,i%5?'#ffffff':'#ffd43b')})},
+function(){return R(0,0,240,128,'#fff6d6')+many(40,function(i){return R(8+(i%8)*30,8+Math.floor(i/8)*26,4,4,'#e0c36a')})},
+function(){return R(0,0,240,128,'#e9f8e4')}];
+function brick(x){return many(7,function(j){return many(2,function(i){return R(x+i*14-(j%2)*7+7,10+j*14,13,13,'#c4553f')})})+R(x+6,8,30,2,'#1d1a2e')}
+function wallRow(){return brick(100)}
+function ports(x,y,lit){return many(6,function(i){return R(x+i*26,y,20,18,'#11131c',' stroke="#b9c0cf" stroke-width="2"')+R(x+i*26+6,y+12,8,6,'#b9c0cf')+R(x+i*26+7,y-9,6,5,i<lit?'#5ee07e':'#5c6478')})}
+var BOOKS=[
+['Using this app','hand',[
+[function(){return A('star',96,30,5)+T(120,112,'TUTORIAL',13)},'New here? Open Start and tap Tutorial to build a tiny network and earn a badge.'],
+[function(){return D('router',18,30,3)+D('computer',172,30,3)+R(92,36,48,48,'none',' stroke="#1d1a2e" stroke-width="3" stroke-dasharray="6 5"')+A('hand',108,58,3)+T(120,22,'1  PLACE',14)},'Pick a device in the toolbar, then tap the empty canvas to place it.'],
+[function(){return L('M70 66H172','#1d1a2e',5)+D('computer',22,42,3)+D('phone',170,42,3)+A('mail',104,58,2)+T(120,22,'2  LINK',14)},'Choose Link, then tap two devices to connect them.'],
+[function(){return R(56,30,128,84,'#ffffff',' stroke="#1d1a2e" stroke-width="3"')+R(56,30,128,16,'#4a7fe0')+R(166,33,12,10,'#e5484d')+D('computer',96,52,3)+A('hand',140,80,3)+T(120,22,'3  OPEN',14)},'Choose Select and tap a computer or phone to open its screen.'],
+[function(){return D('router',24,40,3)+A('cross',90,50,3)+A('bin',162,40,4)+T(120,22,'4  REMOVE',14)},'Tap a device or link to rename or delete it. Clear removes everything.'],
+[function(){return D('save',40,40,4)+D('files',150,40,4)+T(120,22,'5  SAVE',14)},'Save stores your network in Files, in My networks. Load opens it again, or one of the practice networks in Test networks, from easy to expert.'],
+[function(){return D('cam',40,40,4)+D('chal',150,40,4)+T(120,22,'6  PHOTO',14)},'Photo takes a picture of your network and keeps it in Files, in Photos. Open Challenges to attach photos of a star, a bus and a ring topology and submit them.']]],
+['IP address','house',[
+[function(){return A('house',20,48,4)+A('house',156,48,4)+plate(32,26,'.2')+plate(168,26,'.3')+A('mail',100,100,2)+T(120,20,'192.168.192',13)},'An IP address is like a house number: it names one device on a network, such as 192.168.192.5.'],
+[function(){return A('house',20,48,4)+A('house',156,48,4)+plate(32,26,'.2','#ffd43b')+plate(168,26,'.2','#ffd43b')+A('warn',99,30,3)},'Every device needs its own. Two the same is a conflict.']]],
+['Router & gateway','plug',[
+[function(){return L('M60 66L120 56M120 56L184 66','#1d1a2e',4,'7 6')+D('computer',12,52,3)+D('router',96,26,3)+D('phone',172,52,3)+A('waves',96,8,3)},'A router joins devices into a network.'],
+[function(){return D('router',8,52,3)+R(104,20,12,88,'#8a5a34')+R(152,20,12,88,'#8a5a34')+R(104,14,60,12,'#8a5a34')+R(116,26,36,70,'#2b2f3d')+A('globe',182,40,3.5)+L('M58 92H206','#ffd43b',6,'10 6')+T(134,12,'GATEWAY',11)},'It is the gateway, the door out. Here it is always host .1.']]],
+['Mask & network','glass',[
+[function(){return many(3,function(i){return R(12+i*52,36,46,40,'#ffd43b',' stroke="#1d1a2e" stroke-width="3"')+T(35+i*52,61,['192','168','10'][i],15)})+R(178,36,50,40,'#ffffff',' stroke="#1d1a2e" stroke-width="3"')+T(203,61,'5',15)+L('M12 86v8h150v-8','#ffffff',3)+L('M178 86v8h50v-8','#ffffff',3)+T(87,112,'NETWORK',12,'#ffffff')+T(203,112,'DEVICE',12,'#ffffff')+A('lock',96,4,2.5)},'Mask 255.255.255.0 means the first three numbers name the network. The last names the device.'],
+[function(){return R(12,14,216,100,'none',' stroke="#ffd43b" stroke-width="3" stroke-dasharray="8 6"')+D('computer',28,32,3)+D('computer',164,32,3)+A('glass',104,36,3)+plate(32,82,'.5')+plate(168,82,'.9')+T(120,108,'10.0.1.x',13,'#ffffff')},'Devices on one network share the first three numbers.']]],
+['DHCP & manual','pencil',[
+[function(){return R(40,22,66,88,'#e5484d',' stroke="#1d1a2e" stroke-width="3"')+R(52,34,42,22,'#ffffff')+T(73,50,'DHCP',12)+R(58,70,30,8,'#1d1a2e')+plate(52,78,'.2','#ffd43b')+plate(108,78,'.3','#ffd43b')+D('phone',166,46,4)},'DHCP: the router hands out a free address for you, like a ticket machine.'],
+[function(){return R(48,14,104,104,'#ffffff',' stroke="#1d1a2e" stroke-width="3"')+many(5,function(i){return R(60+i*18,8,6,14,'#5c6478')})+T(100,56,'IP:',14)+T(100,86,'.50',24)+R(72,92,56,3,'#1d1a2e')+A('pencil',146,48,5)},'Manual: you write it yourself. Keep it inside the network and unused.']]],
+['Switch','star',[
+[function(){return R(36,28,168,46,'#4a5064',' stroke="#b9c0cf" stroke-width="3"')+ports(46,46,4)+L('M56 64v32h-24v24','#ffd43b')+L('M82 64v56','#5ee07e')+L('M108 64v40h40v16','#4a7fe0')+L('M134 64v24h76v32','#f29bb8')},'A switch connects many wired devices. It has six ports and no IP.'],
+[function(){return L('M120 36V78M120 78L44 92M120 78L196 92','#ffd43b',4)+D('router',96,4,3)+D('switch',96,56,3,'#5ee07e')+D('computer',20,84,3)+D('computer',172,84,3)+A('star',182,14,3)},'Link it to a router so they all get addresses.']]],
+['Wired & wireless','waves',[
+[function(){return D('computer',14,54,4)+D('switch',166,62,3.5)+L('M76 94H92V106H152V88H172','#1d1a2e',6)+A('plug',104,66,3)+T(120,26,'CABLE',15)},'Solid line: a cable. It uses a port. Routers have 2, switches 6.'],
+[function(){return D('phone',20,50,4)+D('router',162,56,4)+A('waves',98,36,3)+A('waves',98,66,2)+L('M76 96H166','#1d1a2e',4,'8 7')+T(120,22,'WI-FI',15)},'Dashed line: wireless. No port needed. Switch links are always wired.']]],
+['Ping','clock',[
+[function(){return D('computer',14,40,3,'#5ee07e')+D('phone',182,40,3,'#2f7d52')+L('M68 64H176','#5ee07e',3,'6 6')+A('mail',98,54,3)+A('clock',104,6,2.5)+T(120,114,'10 seconds at 1x',12,'#9ff0b6')},'Ping asks "are you there?" Watch the envelope cross the path. The Speed button makes it faster or slower.'],
+[function(){return R(30,32,44,44,'#ff7a6b',' stroke="#ffffff" stroke-width="2"')+R(166,32,44,44,'#ff7a6b',' stroke="#ffffff" stroke-width="2"')+D('computer',28,30,3,'#ff7a6b')+D('phone',164,30,3,'#ff7a6b')+A('check',102,38,3)+R(94,92,52,22,'#ffffff')+T(120,108,'OK',14)},'On arrival both ends share a colour. Tap either computer or phone and press OK to clear it.'],
+[function(){return D('computer',14,38,3)+A('cross',105,48,3)+D('phone',182,38,3)+A('warn',99,8,3)+T(120,112,'NO REPLY',14,'#ff9a9a')},'Timed out: a firewall dropped it. Unreachable: there is no path.']]],
+['Firewall','shield',[
+[function(){return D('phone',20,54,3.5)+wallRow()+D('computer',166,56,3.5)+A('mail',64,62,2)+A('cross',92,54,2.5)+A('flame',104,8,3)},'A blacklist blocks only the addresses you list.'],
+[function(){return wallRow()+R(102,54,38,34,'#ffe9d6')+L('M44 72H176','#3fae6a',4,'7 5')+D('router',6,48,3)+D('computer',176,48,3)+A('mail',106,60,2)+A('shield',100,10,3)},'A whitelist allows only those listed. The router is never blocked.']]],
+['Internet & mail','mail',[
+[function(){return L('M42 88Q120 -6 198 88','#ffffff',3,'5 7')+D('router',14,72,3)+D('router',178,72,3)+A('globe',92,44,4)},'With internet on at both routers, two networks can reach each other.'],
+[function(){return R(30,24,180,92,'#fffbe8',' stroke="#ffffff" stroke-width="3"')+R(164,32,36,40,'#e5484d')+A('globe',168,39,2)+many(3,function(i){return R(48,62+i*16,96,4,'#5c6478')})+A('mail',48,32,2)+T(120,16,'POSTCARD',11,'#ffffff')},'Then computers and phones can send mail by IP or name.']]],['Topologies','globe',[
+[function(){return R(70,44,30,36,'#e5484d',' stroke="#1d1a2e" stroke-width="3"')+R(100,30,26,64,'#ff7a6b',' stroke="#1d1a2e" stroke-width="3"')+A('waves',138,48,4)+T(120,116,'EVERYONE HEARS',13)},'Bus. Every message is heard by all, and only the one it is meant for keeps it. Cheap to set up, but it slows when busy and one bad break can stop everyone.'],
+[function(){return R(56,70,128,34,'#c9a77a',' stroke="#1d1a2e" stroke-width="3"')+A('mail',96,40,3)+T(120,20,'ASK THE DESK',13)},'Star. One go-between handles all the traffic. Easy to add to and to fix, but if the go-between fails, everyone is cut off.'],
+[function(){return A('clock',62,36,5)+A('hand',140,34,4)+T(120,112,'WAIT YOUR TURN',13)},'Ring. Messages are passed along in a set order, so turns are fair and collisions are rare. One failure can halt it unless there is a backup.'],
+[function(){return A('warn',52,42,4)+A('check',152,48,5)+T(120,112,'ANOTHER WAY',13)},'Mesh. There are spare routes, so traffic can get around a failure. Very reliable, but costly and fiddly. The internet backbone relies on this idea.'],
+[function(){return R(76,14,88,96,'#b9c0cf',' stroke="#1d1a2e" stroke-width="3"')+many(3,function(i){return R(84,22+i*29,72,22,'#ffffff',' stroke="#1d1a2e" stroke-width="2"')+T(120,38+i*29,['HEAD','TEAMS','DESKS'][i],11)})},'Tree. Devices are managed in levels, which suits schools and offices. Simple to grow, but trouble high up affects everything below it.'],
+[function(){return R(96,34,48,18,'none',' stroke="#1d1a2e" stroke-width="5"')+R(52,50,136,54,'#e5484d',' stroke="#1d1a2e" stroke-width="3"')+R(52,66,136,5,'#1d1a2e')+A('star',106,74,3)+T(120,20,'MIX AND MATCH',13)},'Hybrid. Two or more styles are combined to fit a real building or company. Flexible, but harder to plan and troubleshoot.']]],
+['Live desktop','mail',[
+[function(){return A('waves',96,30,5)+T(120,112,'JOIN',13)},'You start on a network picked at random. Tap the Wi-Fi icon by the clock to see the other one: it is locked until you find its password. Once unlocked you can switch back and forth. Others see you only while you are on Wi-Fi, this page is open and you are looking at it.'],
+[function(){return '<circle cx="120" cy="56" r="44" fill="none" stroke="#2f7d52" stroke-width="3"/><circle cx="120" cy="56" r="24" fill="none" stroke="#2f7d52" stroke-width="3"/>'+L('M120 56L156 30','#3fae6a',4)+R(146,34,8,8,'#e5484d')+R(104,70,8,8,'#e5484d')+T(120,120,'SCAN',13)},'Tap Scan in Ping or Papermail. A radar sweeps, then everyone you can reach appears with a name, email, device and network. Nobody has to type an address.'],
+[function(){return D('computer',14,40,3,'#5ee07e')+D('phone',182,40,3,'#2f7d52')+L('M68 64H176','#5ee07e',3,'6 6')+A('mail',98,54,3)+T(120,112,'PING',13)},'Tap Ping on a person. The envelope travels and a reply comes back. No answer in 5 seconds? You get the red broken envelope and the reason.'],
+[function(){return A('mail',96,36,3)+T(120,112,'PAPERMAIL',13)},'Tap Email on a person, write your message and send. It says Sent only after their device confirms. An inbox holds 5 emails. A full inbox bounces new ones. Emails stay on your device in Inbox and Files.'],
+[function(){return R(44,22,152,84,'#ffffff',' stroke="#1d1a2e" stroke-width="3"')+R(44,22,152,16,'#4a7fe0')+A('mail',60,50,2)+L('M104 62H176','#1d1a2e',3,'5 5')+R(150,88,40,14,'#ffd43b',' stroke="#1d1a2e" stroke-width="2"')+T(170,99,'OK',11)},'When someone pings or emails you, a pop-up shows who it is, what device and network it came from, the path it took and the time. Press Open email or OK. Several pop-ups wait in a line, and each is saved in the Traffic log.'],
+[function(){return A('clock',96,30,5)+T(120,112,'VANISH',13)},'You drop off everyone’s list if you close the page, lose connection, leave Wi-Fi, or keep the page hidden for 60 seconds. Come back and you reappear.']]]];
+var bk=null,sp0=0,hb=document.getElementById('hbody');
+var HUE=['#ffd1dc','#ffe08a','#bfe3ff','#c9f0c4','#e2d1ff','#ffd0a8','#b8ece6','#f9c6f0','#ffb3a7','#d7e8a0','#ffcfe6','#c9f0c4'];
+function emblem(k,s){var r=ART[k],w=r[0].length,h=r.length,m=Math.max(w,h);return '<svg viewBox="0 0 '+m+' '+m+'" width="'+s+'" height="'+s+'" aria-hidden="true">'+px(r,(m-w)/2,(m-h)/2,1)+'</svg>'}
+function helpUI(){
+  if(bk!==null)hb.style.setProperty('--c',HUE[bk]);
+  if(bk===null){hb.innerHTML='<h3>Guide bookshelf</h3><p>Tap a book to read it.</p><div class="shelf">'+BOOKS.map(function(b,i){return '<div class="slot"><button style="--c:'+HUE[i]+'" class="book" data-bk="'+i+'">'+emblem(b[1],56)+esc(b[0])+'</button></div>'}).join('')+'</div>';return}
+  var b=BOOKS[bk],p=b[2];
+  hb.innerHTML='<div class="bhead"><button class="nav" data-shelf>← All books</button><span class="badge">'+emblem(b[1],32)+'</span><h3>'+esc(b[0])+'</h3></div><div class="b'+bk+'"><div class="spread">'+p.slice(sp0,sp0+2).map(function(g,i){return '<div class="page"><small>Page '+(sp0+i+1)+' of '+p.length+'</small><svg viewBox="0 0 240 128" aria-hidden="true">'+BACK[bk]()+g[0]()+'</svg><p>'+g[1]+'</p></div>'}).join('')+'</div></div>'+
+  (p.length>2?'<div class="turn"><button class="nav" data-turn="-2"'+(sp0?'':' disabled')+'>‹ Previous pages</button><button class="nav" data-turn="2"'+(sp0+2<p.length?'':' disabled')+'>Next pages ›</button></div>':'');
+}
+hb.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
+  if(t.dataset.bk){bk=+t.dataset.bk;sp0=0}else if('shelf' in t.dataset)bk=null;else if(t.dataset.turn)sp0+=+t.dataset.turn;
+  helpUI();hb.scrollTop=0});
+helpUI();
+document.querySelectorAll('[data-ic]').forEach(function(e){e.innerHTML=ic(e.dataset.ic)});
+themeUI();openWin('net');
+render();
+function broken(x,y){return '<g transform="translate('+x+' '+y+')" fill="#d62828" stroke="#4a0808" stroke-width="2"><path d="M-18 -11H-1L-6 -4L1 1L-4 11H-18Z" transform="rotate(-9)"/><path d="M5 -11H18V11H2L7 1L0 -4Z" transform="rotate(9)"/><path d="M-17 -10L-6 0M17 -10L7 0" stroke="#fff" fill="none"/></g>'}
+function logAdd(kind,list,status,why,sub,jump,c,lost){var e={id:logs.length+1,kind:kind,status:status,why:why||'',sub:sub||'',jump:jump===undefined?-1:jump,c:c||1,lost:lost,from:list[0].name,to:list.length>1?list[list.length-1].name:(status==='Delivered'?list[0].name:'?'),pts:list.map(function(n){return {x:n.x,y:n.y,type:n.type,name:n.name}})};logs.push(e);setTimeout(logUI);return e}
+var logSel=null,logT=0;
+function logLabel(e){return (e.kind==='ping'?'Ping':'Email')+': '+esc(e.from)+' → '+esc(e.to)}
+function badge(e){return '<b style="color:'+(e.status==='Failed'?'#d62828':e.status==='Delivered'?'var(--a2)':'inherit')+'">'+e.status+'</b>'}
+function logUI(){var e=logSel,b=$('lbody');
+  if(!e){b.innerHTML='<h3>Traffic</h3>'+(logs.length?'<div class="list">'+logs.slice().reverse().map(function(x){return '<button class="lg1" data-log="'+x.id+'"><span>'+x.id+'. '+logLabel(x)+'</span>'+badge(x)+'</button>'}).join('')+'</div>':'<p class="m">No pings or emails yet. Send one from a computer or phone.</p>');return}
+  b.innerHTML='<button class="lg1" data-log="0">Back to list</button><h3>'+logLabel(e)+'</h3>'+liveInfo(e)+(e.sub?'<p>Subject: '+esc(e.sub)+'</p>':'')+'<svg id="lsvg"></svg><p>Status: '+badge(e)+' '+esc(e.why)+'</p><p>'+(e.live?'Path: '+esc(e.pathTxt):e.lost?'No working path':'Path: '+e.pts.map(function(p){return esc(p.name)}).join(' → ')+(e.jump>=0?' (crosses the internet)':''))+'</p>';drawLog()}
+function drawLog(){var e=logSel,s=$('lsvg');if(!e||!s||$('w-log').hidden)return;
+  var P=e.pts,xs=P.map(function(p){return p.x}),ys=P.map(function(p){return p.y}),x0=Math.min.apply(0,xs)-60,y0=Math.min.apply(0,ys)-70,w=Math.max(240,Math.max.apply(0,xs)+60-x0),ht=Math.max(150,Math.max.apply(0,ys)+60-y0);
+  x0=(Math.min.apply(0,xs)+Math.max.apply(0,xs)-w)/2;s.setAttribute('viewBox',x0+' '+y0+' '+w+' '+ht);
+  var o='',i;for(i=1;i<P.length;i++)o+='<line x1="'+P[i-1].x+'" y1="'+P[i-1].y+'" x2="'+P[i].x+'" y2="'+P[i].y+'" stroke="var(--s'+e.c+')" stroke-width="5"'+(e.lost||i-1===e.jump?' stroke-dasharray="3 9"':'')+'/>';
+  P.forEach(function(p){o+='<g transform="translate('+(p.x-24)+' '+(p.y-24)+')">'+icon(p.type)+'</g><text class="lbl" x="'+p.x+'" y="'+(p.y+40)+'" text-anchor="middle">'+esc(p.name)+'</text>'});
+  var t=Math.min(1,(Date.now()-logT)%4000/2600),end=e.lost?.5:1,bad=e.status==='Failed';
+  if(P.length>1){var f=t*end*(P.length-1),k=Math.min(P.length-2,Math.floor(f)),u=f-k,x=P[k].x+(P[k+1].x-P[k].x)*u,y=P[k].y+(P[k+1].y-P[k].y)*u;o+=bad&&t>=1?broken(x,y-(e.lost?0:38)):envelope(x,y,e.c)}
+  else if(bad)o+=broken(P[0].x,P[0].y-42);
+  s.innerHTML=o}
+setInterval(drawLog,50);
+$('lbody').addEventListener('click',function(e){var b=e.target.closest('[data-log]');if(!b)return;logSel=logs[b.dataset.log-1]||null;logT=Date.now();logUI()});
+$('w-net').addEventListener('pointerdown',function(e){if(osId!==null&&!e.target.closest('#os,#chips,header'))closeOS()},true);
+$('chips').addEventListener('click',function(e){var b=e.target.closest('[data-scr]');if(b)openOS(+b.dataset.scr)});
+os.addEventListener('input',function(e){var n=node(osId),k=fkey(e.target);if(n&&n.ui&&k&&e.target.type!=='checkbox'&&e.target.tagName!=='SELECT')n.ui.vals[k]=e.target.value});
+os.addEventListener('scroll',function(e){var n=node(osId);if(n&&n.ui&&!os.dataset.got&&e.target.classList.contains('wb'))n.ui.scroll=e.target.scrollTop},true);
+APPS.files[0]=sp('files',40);
+logUI();/* terminal suggestions */
+function sugg(){var box=$('sug'),inp=$('tcmd'),n=node(osId);if(!box||!inp||!n)return;
+  var all=['help','ips','ipconfig','clear'].concat(nodes.filter(function(x){return x!==n&&x.type!=='switch'&&vis(x)&&x.addr&&reach(n,x)}).map(function(x){return 'ping '+x.name}));
+  if(all.length===4)all.push('ping ');
+  var q=inp.value.toLowerCase();
+  box.innerHTML=all.filter(function(c){return c.toLowerCase().indexOf(q)===0&&c.toLowerCase()!==q}).map(function(c){return '<button data-sug="'+esc(c)+'">'+esc(c)+'</button>'}).join('')}
+os.addEventListener('input',function(e){if(e.target.id==='tcmd')sugg()});
+os.addEventListener('keydown',function(e){if(e.key==='Tab'&&e.target.id==='tcmd'){var b=os.querySelector('[data-sug]');if(b){e.preventDefault();b.click()}}});
+os.addEventListener('click',function(e){var b=e.target.closest('[data-sug]'),n=node(osId),i=$('tcmd');if(!b||!n||!i)return;i.value=n.ui.vals.tcmd=b.dataset.sug;i.focus();sugg()});
+
+/* profile */
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function newProf(){var f=pick(['Ada','Milo','Nia','Theo','Lena','Omar','Ivy','Kai','Zuri','Noah','Mei','Luca']),l=pick(['Okafor','Byte','Lindqvist','Marsh','Tanaka','Reyes','Novak','Finch','Dlamini','Hart']);
+  return {name:f+' '+l,email:(f+l).toLowerCase()+Math.floor(10+Math.random()*90)+'@papermail.com',group:'Workgroup '+(1+Math.floor(Math.random()*4)),role:'user',net:'',known:[],id:'PM-'+Math.floor(100000+Math.random()*900000),seed:Math.floor(Math.random()*1e9),left:2}}
+var prof=null,editing=false,sent=[],post=[],draft={to:'',sub:'',body:''},mtab='new',pmsg='',openMail=null;
+try{prof=JSON.parse(localStorage.getItem('nb-me')||sessionStorage.getItem('nb-me'))}catch(x){}
+if(!prof||!prof.email||!prof.name)prof=newProf();
+prof.email=prof.email.split('@')[0].replace(/[^a-z0-9]/g,'')+'@papermail.com';if(prof.role!=='admin')prof.role='user';prof.group=prof.group||'Workgroup 1';prof.net=prof.net||'';prof.known=prof.known||[];delete prof.dob;delete prof.dept;
+function saveProf(){try{localStorage.setItem('nb-me',JSON.stringify(prof))}catch(x){}}
+saveProf();
+function loadJ(k){try{var v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:[]}catch(x){return []}}
+function saveJ(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(x){}}
+function savePost(){saveJ('nb-post',post)}
+function saveSent(){saveJ('nb-sent',sent.slice(-50))}
+function saveLive(){saveJ('nb-traffic',logs.filter(function(e){return e.live}).slice(-40))}
+post=loadJ('nb-post').slice(0,MAX);sent=loadJ('nb-sent').slice(-50);
+mailId=post.concat(sent).reduce(function(a,m){return Math.max(a,(+m.mid||0)+1)},mailId);
+loadJ('nb-traffic').slice(-40).forEach(function(e){if(e&&e.live&&e.pts&&e.peer){e.id=logs.length+1;logs.push(e)}});
+logUI();
+function avatar(seed){var s=seed||1,o='',x,y,col=['#e5484d','#4a63a8','#2f7d52','#b8472f','#7a4bb5'][seed%5];
+  for(y=0;y<7;y++)for(x=0;x<4;x++){s=(s*16807)%2147483647;if(s%100<50){o+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>';if(x<3)o+='<rect x="'+(6-x)+'" y="'+y+'" width="1" height="1"/>'}}
+  return '<svg viewBox="-1 -1 9 9" fill="'+col+'" shape-rendering="crispEdges">'+o+'</svg>'}
+function meUI(){var p=prof,b=$('mebody');
+  var bars='',s=p.seed||1,x=0;while(x<120){s=(s*48271)%2147483647;var w=1+s%3;bars+='<rect x="'+x+'" width="'+w+'" height="24"/>';x+=w+1+s%2}
+  var f=function(k,v){return '<div><small>'+k+'</small><b>'+esc(v)+'</b></div>'};
+  b.innerHTML='<div class="idc"><div class="ph">'+avatar(p.seed)+'<svg viewBox="0 0 122 24" preserveAspectRatio="none">'+bars+'</svg></div><div class="idr"><h3>★ Papermail ID</h3><hr>'+f('NAME',p.name)+f('EMAIL',p.email)+f('GROUP',p.group)+f('NETWORK',p.net?NETS[p.net][2]:'Not connected')+f('DEVICE',dev()==='phone'?'Phone':'Computer')+f('ROLE',p.role)+f('ID NUMBER',p.id)+'</div></div>'+
+  (editing?'<div class="edit"><label>Name<input id="en" maxlength="24" value="'+esc(p.name)+'"></label><label>Email (before @papermail.com)<input id="ee" maxlength="24" value="'+esc(p.email.split('@')[0])+'"></label><button data-me="save">Save changes</button><button data-me="cancel">Cancel</button></div>':'<button class="bb" data-me="edit"'+(p.left>0?'':' disabled')+'>Change details</button>')+'<p>'+(pmsg||p.left+' of 2 changes left.')+'</p>'}
+$('mebody').addEventListener('click',function(e){var b=e.target.closest('[data-me]');if(!b)return;var a=b.dataset.me;pmsg='';
+  if(a==='edit'&&prof.left>0)editing=true;else if(a==='cancel')editing=false;
+  else if(a==='save'){var nm2=$('en').value.trim(),em=$('ee').value.trim().toLowerCase().split('@')[0],x=0;
+    if(!nm2||!/^[a-z0-9]+$/.test(em)){$('mebody').lastChild.textContent='Enter a name, and use only letters and numbers in the email.';return}
+    if(nm2!==prof.name||em+'@papermail.com'!==prof.email){prof.name=nm2;prof.email=em+'@papermail.com';prof.left--;saveProf();presSync(true)}
+    editing=false}
+  meUI()});
+
+/* mail client */
+function postUI(){var b=$('pbody'),tab=function(k,t){return '<button data-mt="'+k+'"'+(mtab===k?' class="on"':'')+'>'+t+'</button>'};
+  var h='<div class="mtabs">'+tab('new','New message')+tab('in','Inbox ('+post.length+'/5)')+tab('out','Sent')+'</div>';
+  if(mtab==='new')h+='<div class="cmp"><div class="scanrow"><button data-sc="post">Scan</button><span class="m">Find people on your network</span></div><div id="sc-post">'+scanHTML('post')+'</div><label>From<input readonly value="'+esc(prof.email)+'"></label><label>To<input data-d="to" autocapitalize="off" placeholder="name@papermail.com" value="'+esc(draft.to)+'"></label><input data-d="sub" placeholder="Subject" aria-label="Subject" value="'+esc(draft.sub)+'"><textarea data-d="body" aria-label="Message">'+esc(draft.body)+'</textarea><div class="mbar"><button data-mt="smile" aria-label="Add smiley">☺</button><button data-mt="bin" aria-label="Discard draft">'+ic('trash')+'</button><span id="pst"></span><button class="snd" data-mt="send">Send</button></div></div>';
+  else{var l=mtab==='in'?post:sent;h+='<div class="mlist">'+(l.slice().reverse().map(function(m){return '<details'+(m.mid===openMail?' open':'')+'><summary><b>'+esc(m.sub)+'</b><br>'+(mtab==='in'?'From '+esc(m.from):'To '+esc(m.to))+(m.ts?'<br><small>'+esc(stamp(m.ts))+'</small>':'')+'</summary><pre>'+esc(m.body)+'</pre></details>'}).join('')||'<p>Nothing here yet.</p>')+'</div>'}
+  b.innerHTML=h;openMail=null}
+var sending=false;
+function deskSend(){var to=draft.to.trim().toLowerCase(),st=$('pst');
+  if(sending)return;
+  if(!to){st.textContent='Add a recipient, or tap Scan.';return}
+  if(to===prof.email.toLowerCase()){st.textContent='That is your own address. Pick someone else.';return}
+  var p=resolveTo(to);
+  if(!p){st.textContent=scanMsg()||'Nobody with that address can be reached from your network. Tap Scan to find people.';return}
+  var d={mid:mailId++,to:p.email,sub:draft.sub.trim()||'(no subject)',body:draft.body,ts:0};
+  sending=true;st.textContent='Sending…';
+  sendOnline('mail',p,d.sub,d.body,function(r){sending=false;
+    if(r.ok){d.ts=r.ts||serverNow();sent.push(d);saveSent();draft={to:'',sub:'',body:''};postUI()}
+    var s=$('pst');if(s)s.textContent=r.ok?'Sent. '+first(p.name)+'’s device confirmed it.':r.why})}
+$('pbody').addEventListener('input',function(e){var k=e.target.dataset.d;if(k)draft[k]=e.target.value});
+$('pbody').addEventListener('click',function(e){var b=e.target.closest('[data-mt]');if(!b)return;var a=b.dataset.mt;
+  if(a==='send')return deskSend();
+  if(a==='smile')draft.body+=' :)';else if(a==='bin')draft={to:'',sub:'',body:''};else mtab=a;postUI()});
+
+/* file explorer */
+var hist=[''],hi=0,grid=true,query='',openF=null;
+var NETF=[['tests','Test networks'],['nets','My networks'],['photos','Photos']];
+function folders(){return [['in','Inbox',post],['out','Sent',sent]]}
+function netFiles(d){return d==='tests'?TESTNETS:d==='photos'?loadPhotos():loadNets()}
+function items(){var d=hist[hi],f=folders().filter(function(x){return x[0]===d})[0],nf=NETF.filter(function(x){return x[0]===d})[0],l;
+  if(d==='')l=folders().map(function(x){return {k:'d',id:x[0],name:x[1],ic:'files'}}).concat(NETF.map(function(x){return {k:'d',id:x[0],name:x[1],ic:'files'}})).concat({k:'id',name:'my_id.card',ic:'me'}).concat(prof.known.length?{k:'pw',name:'passwords.txt',ic:'file'}:[]);
+  else if(nf)l=netFiles(d).map(function(x){return {k:'n',id:x.file,name:x.file,ic:d==='photos'?'cam':'net'}});
+  else l=f?f[2].map(function(m){return {k:'m',id:m.mid,name:m.sub+'.eml',ic:'file',m:m}}):[];
+  return l.filter(function(i){return i.name.toLowerCase().indexOf(query.toLowerCase())>=0})}
+function expList(){var l=items(),sec=function(t,a){return a.length?'<h4>'+t+'</h4><div class="'+(grid?'fgrid':'flist')+'">'+a.map(function(i){return '<button data-ex="open" data-k="'+i.k+'" data-id="'+esc(String(i.id))+'">'+sp(i.ic,grid?44:20)+'<span>'+esc(i.name)+'</span></button>'}).join('')+'</div>':''};
+  $('flist').innerHTML=sec('Folders',l.filter(function(i){return i.k==='d'}))+sec('Files',l.filter(function(i){return i.k!=='d'}))||'<p>'+(query?'No matches.':'This folder is empty.')+'</p>'}
+function netInfo(x){var d=x.data,c={};d.nodes.forEach(function(n){c[n.type]=(c[n.type]||0)+1});return d.nodes.length+' devices ('+['router','switch','computer','phone'].filter(function(t){return c[t]}).map(function(t){return c[t]+' '+t+(c[t]>1?'s':'')}).join(', ')+'), '+d.links.length+' links'}
+function netDetail(fd,x){return '<div class="fdoc"><h4>'+esc(x.file)+'</h4>'+(x.level?'<p><span class="lv" style="--lc:'+LVC[x.level]+'">'+x.level+'</span></p>':'')+'<p>'+esc(x.desc||'Saved network.')+'</p><p class="m">'+esc(netInfo(x))+(x.ts?'<br>Saved '+esc(stamp(x.ts)):'')+'</p><div class="r"><button data-ex="loadnet">'+sp('net',20)+' Open in NETWORK.EXE</button>'+(fd==='nets'?'<button data-ex="delnet">'+ic('trash')+' Delete</button>':'')+'</div></div>'}
+function expUI(){var d=hist[hi],f=folders().filter(function(x){return x[0]===d})[0],nf=NETF.filter(function(x){return x[0]===d})[0],
+  nfile=nf&&typeof openF==='string'&&openF.indexOf('n:')===0?netFiles(d).filter(function(x){return x.file===openF.slice(2)})[0]:null,
+  m=openF&&f&&f[2].filter(function(x){return x.mid===openF})[0],pw=openF==='pw',det='';
+  if(pw)m={sub:'passwords.txt'};
+  if(nfile)det=d==='photos'?photoDetail(nfile):netDetail(d,nfile);
+  else if(m)det='<div class="fdoc"><h4>'+esc(m.sub)+'</h4>'+(pw?prof.known.map(function(k){return '<p>'+esc(k)+' : <b>'+esc(NETS[k][0])+'</b></p>'}).join(''):'<p>From '+esc(m.from)+(m.ts?'<br><small>'+esc(stamp(m.ts))+'</small>':'')+'</p><pre>'+esc(m.body)+'</pre><button data-ex="del">'+ic('trash')+' Delete</button>')+'</div>';
+  $('xbody').innerHTML='<div class="ftool"><button data-ex="back" aria-label="Back"'+(hi||m||nfile?'':' disabled')+'>‹</button><button data-ex="fwd" aria-label="Forward"'+(hi<hist.length-1?'':' disabled')+'>›</button><button data-ex="view">'+(grid?'List':'Grid')+'</button><input id="fq" placeholder="Search..." aria-label="Search" value="'+esc(query)+'"></div><div class="fpath">'+esc(f?f[1]:nf?nf[1]:'My files')+'</div>'+(det||'<div id="flist"></div>');
+  if(!det)expList()}
+$('xbody').addEventListener('input',function(e){if(e.target.id==='fq'){query=e.target.value;if(openF){openF=null;expUI();$('fq').focus()}else expList()}});
+$('xbody').addEventListener('click',function(e){var b=e.target.closest('[data-ex]');if(!b)return;var a=b.dataset.ex;
+  if(a==='back'){if(openF)openF=null;else hi--;query=''}else if(a==='fwd'){hi++;openF=null;query=''}else if(a==='view')grid=!grid;
+  else if(a==='del'){var f=folders().filter(function(x){return x[0]===hist[hi]})[0],i=f[2].findIndex(function(x){return x.mid===openF});if(i>=0)f[2].splice(i,1);savePost();saveSent();openF=null;render();if(osId!==null)renderOS()}
+  else if(a==='gochal'){openWin('chal');return}
+  else if(a==='loadnet'||a==='delnet'){var d=hist[hi],x=netFiles(d).filter(function(y){return y.file===String(openF).slice(2)})[0];
+    if(!x)return;
+    if(a==='loadnet'){openWin('net');loadNetData(x.data);toast('Opened '+x.file);return}
+    if(d==='photos')savePhotos(loadPhotos().filter(function(y){return y.file!==x.file}));else saveJ('nb-nets',loadNets().filter(function(y){return y.file!==x.file}));openF=null}
+  else if(b.dataset.k==='n')openF='n:'+b.dataset.id;
+  else if(b.dataset.k==='d'){hist=hist.slice(0,hi+1);hist.push(b.dataset.id);hi++;query=''}
+  else if(b.dataset.k==='m')openF=+b.dataset.id;
+  else if(b.dataset.k==='pw')openF='pw';
+  else{openWin('me');return}
+  expUI()});
+function deskUI(k){if(!prof)return;if(k==='me'){pmsg='';meUI()}if(k==='exp')expUI();if(k==='post')postUI();if(k==='ping')pingUI();if(k==='admin')adminWin();if(k==='chal')chalUI()}
+pcEl.addEventListener('click',function(e){var b=e.target.closest('[data-tk]');if(b)deskUI(b.dataset.tk)});
+/* ===== online play: Firebase. The config sits in the <head>. ===== */
+var NETS={'network 1':['connectone','orchard','Local Area Network 1'],'network 2':['join_net_two','blueprint','Local Area Network 2'],groundzero:['administratorsonly','hazard','Master network']};
+if(!prof.assigned){prof.assigned=1;if(!prof.net){var an=Math.random()<.5?'network 1':'network 2';prof.net=an;if(prof.known.indexOf(an)<0)prof.known.push(an);setTheme(NETS[an][1])}saveProf()}
+var peers={},pend={},seen={},wBtn=$('wbtn'),wPan=$('wifi'),wPick='',wMsg='',scan={ping:{s:0,t:0},post:{s:0,t:0}};
+var fb={st:'ok',msg:'',db:null,auth:null,uid:'',connected:false,on:false,away:false,offset:0,lis:false,awayT:0,retry:0};
+var notifQ=[],notifOn=null,nTimer=0,nT0=0,pg={run:false,p:null,t0:0,res:null,ackAt:0,tm:0};
+wBtn.innerHTML=ic('wifi',18);
+function toast(t){var e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true},3500)}
+function first(n){return String(n||'').split(' ')[0]||'Someone'}
+function dev(){var ua=navigator.userAgent||'',o='';try{o=localStorage.getItem('nb-dev')||''}catch(x){}
+  if(o==='phone'||o==='computer')return o;
+  if(/iPad|Tablet/i.test(ua)||(/Android/i.test(ua)&&!/Mobile/i.test(ua)))return 'computer';
+  if(/iPhone|iPod|Mobile/i.test(ua))return 'phone';
+  return navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<500?'phone':'computer'}
+function serverNow(){return Date.now()+(fb.offset||0)}
+function stamp(ts){if(!ts)return '';var d=new Date(ts);try{return d.toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}catch(x){return d.toLocaleString()}}
+function isAdmin(){return !!prof&&prof.net==='groundzero'}
+function me(){return {uid:fb.uid,name:prof.name,email:prof.email,net:prof.net,device:dev(),role:isAdmin()?'admin':'user'}}
+function entry(){return {name:prof.name,email:prof.email,net:prof.net,device:dev(),seed:prof.seed,since:firebase.database.ServerValue.TIMESTAMP}}
+
+/* status */
+function fbLevel(){if(fb.st!=='ok')return fb.st;if(!fb.uid)return 'connecting';return fb.connected?'online':'offline'}
+function fbText(){return {setup:'Not set up',error:'Problem',connecting:'Connecting…',offline:'Offline',online:'Online'}[fbLevel()]}
+function fbDetail(){var l=fbLevel();
+  if(l==='setup'||l==='error')return fb.msg;
+  if(l==='connecting')return 'Signing in to the online service…';
+  if(l==='offline')return 'No connection. You are hidden from others until it comes back.';
+  if(!prof.net)return 'Connected. Join a Wi-Fi network to become visible to others.';
+  return fb.on?'You are visible on '+prof.net+'.':'Getting visible…'}
+function fbRefresh(){var l=fbLevel(),c=$('cstat');
+  if(c){c.innerHTML='<i class="d'+l+'"></i><b>'+fbText()+'</b>';c.title=fbDetail()}
+  if(wPan&&!wPan.hidden&&!wPick)wifiUI();
+  scansRefresh()}
+function fbSet(st,msg){fb.st=st;fb.msg=msg||'';fbRefresh()}
+function fbErr(e){var c=String(e&&(e.code||e.message)||'');
+  fbSet('error',/permission/i.test(c)?'The database refused the request. Check that the rules from SETUP.md are pasted and published.':'Online service error: '+c)}
+function authMsg(e){var c=String(e&&e.code||'');
+  if(/operation-not-allowed|admin-restricted/.test(c))return 'Anonymous sign-in is switched off. In Firebase open Authentication, then Sign-in method, then turn on Anonymous.';
+  if(/api-key/.test(c))return 'The apiKey in the page looks wrong. Copy the config from Firebase again.';
+  if(/requests-from|referer|app-not-authorized/i.test(c+(e&&e.message)))return 'Firebase blocked this web address. Allow it in the API key settings (see SETUP.md).';
+  return 'Could not sign in: '+(e&&e.message||c)}
+
+/* start */
+function fbInit(){
+  var cfg=window.NB_FIREBASE_CONFIG||{};
+  if(!window.firebase||!firebase.initializeApp){fbSet('error','Could not load Firebase. Check your internet connection and reload the page.');return}
+  if(!cfg.apiKey||!cfg.databaseURL||/PASTE|YOUR_/i.test(cfg.apiKey+cfg.databaseURL)){fbSet('setup','Online play is not set up yet. Paste your Firebase config into the page (see SETUP.md). NETWORK.EXE still works offline.');return}
+  try{firebase.initializeApp(cfg);fb.auth=firebase.auth();fb.db=firebase.database()}catch(e){fbSet('error','Firebase would not start: '+(e&&e.message));return}
+  fb.db.ref('.info/serverTimeOffset').on('value',function(s){fb.offset=+s.val()||0});
+  fb.db.ref('.info/connected').on('value',function(s){fb.connected=!!s.val();if(!fb.connected)fb.on=false;presSync();fbRefresh()});
+  fb.auth.onAuthStateChanged(function(u){if(!u)return;fb.uid=u.uid;startListeners();presSync();fbRefresh()});
+  document.addEventListener('visibilitychange',onVis);
+  window.addEventListener('pagehide',function(){if(fb.on&&fb.db&&fb.uid)fb.db.ref('online/'+fb.uid).remove().catch(function(){})});
+  window.addEventListener('pageshow',function(e){if(e.persisted){fb.away=false;fb.on=false;presSync()}});
+  window.addEventListener('online',function(){if(!fb.uid)fbSignIn()});
+  fbRefresh();fbSignIn()}
+function fbSignIn(){clearTimeout(fb.retry);
+  fb.auth.signInAnonymously().catch(function(e){var c=String(e&&e.code||'');
+    if(/network/.test(c))fb.retry=setTimeout(fbSignIn,5000);else fbSet('error',authMsg(e))})}
+
+/* presence: visible only on Wi-Fi, online, and with the page in view */
+function presSync(force){
+  if(!fb.db||!fb.uid)return;
+  var ref=fb.db.ref('online/'+fb.uid),want=!!prof.net&&fb.connected&&!fb.away;
+  if(want){if(fb.on&&!force)return;fb.on=true;var e=entry();
+    ref.onDisconnect().remove().then(function(){return ref.set(e)}).catch(fbErr)}
+  else if(fb.on||force){fb.on=false;if(fb.connected){ref.onDisconnect().cancel().catch(function(){});ref.remove().catch(function(){})}}
+  fbRefresh()}
+function onVis(){clearTimeout(fb.awayT);
+  if(document.hidden)fb.awayT=setTimeout(function(){fb.away=true;presSync()},60000);
+  else if(fb.away){fb.away=false;fb.on=false;presSync()}}
+function startListeners(){
+  if(fb.lis)return;fb.lis=true;
+  fb.db.ref('online').on('value',function(s){var v=s.val()||{},o={};
+    Object.keys(v).forEach(function(k){var p=v[k];if(k===fb.uid||!p||typeof p.name!=='string'||!NETS.hasOwnProperty(p.net))return;
+      o[k]={uid:k,name:p.name.slice(0,30),email:String(p.email||'').slice(0,60),net:p.net,device:p.device==='phone'?'phone':'computer',seed:+p.seed||1,role:p.net==='groundzero'?'admin':'user'}});
+    peers=o;scansRefresh();adminRefresh();if(!wPan.hidden&&!wPick)wifiUI()},fbErr);
+  fb.db.ref('inbox/'+fb.uid).on('child_added',onInbox,fbErr);
+  fb.db.ref('acks/'+fb.uid).on('child_added',onAck,fbErr);actSync()}
+
+/* who can I reach */
+function canReach(p){return !!prof.net&&(isAdmin()||p.net===prof.net)}
+function reachList(){return Object.keys(peers).map(function(k){return peers[k]}).filter(canReach).sort(function(a,b){return a.name.localeCompare(b.name)})}
+function mkPath(a,b){var nets=[a.net];if(b.net!==a.net)nets.push(b.net);
+  var lab=function(x){return x.you?'your '+x.dev:first(x.name)+'’s '+x.dev};
+  return [{t:a.dev,l:lab(a)}].concat(nets.map(function(n){return {t:'router',l:n}}),[{t:b.dev,l:lab(b)}])}
+
+/* sending: ping and email both wait for the other device to confirm */
+function sendCheck(p){var l=fbLevel();
+  if(l==='setup'||l==='error')return fb.msg;
+  if(!prof.net)return 'Join a Wi-Fi network first.';
+  if(l==='connecting')return 'Still connecting to the online service.';
+  if(l==='offline')return 'You are offline. Wait for the connection to come back.';
+  if(!peers[p.uid])return first(p.name)+' is not online any more. Scan again.';
+  if(!canReach(peers[p.uid]))return 'You cannot reach '+first(p.name)+' from '+prof.net+'.';
+  return ''}
+function whyFail(p,ms){
+  if(!fb.connected)return 'You lost your connection to the online service.';
+  var q=peers[p.uid];
+  if(!q)return first(p.name)+' went offline. They closed the page, lost connection, or left it hidden for over a minute.';
+  if(!canReach(q))return first(p.name)+' moved to another network.';
+  return 'No answer in '+(ms/1000)+' seconds. '+first(p.name)+'’s device may be asleep or have a poor connection.'}
+function sendOnline(kind,p,sub,body,cb){
+  var ms=kind==='ping'?5000:8000,rid=(fb.uid||'x')+'-'+Date.now()+'-'+Math.floor(Math.random()*1e6),done=false,ref=null,tm=0;
+  function fin(r){if(done)return;done=true;clearTimeout(tm);delete pend[rid];
+    if(!r.ok&&ref)ref.remove().catch(function(){});
+    liveLog({dir:'sent',kind:kind,ok:r.ok,why:r.why||'',sub:sub,peer:p,ts:r.ts||serverNow()});cb(r)}
+  var bad=sendCheck(p);
+  if(bad){setTimeout(function(){fin({ok:false,why:bad})},0);return}
+  logAct(kind,p);ref=fb.db.ref('inbox/'+p.uid).push();pend[rid]={uid:p.uid,fin:fin};
+  var m={kind:kind,from:fb.uid,rid:rid,name:prof.name,email:prof.email,net:prof.net,device:dev(),seed:prof.seed,ts:firebase.database.ServerValue.TIMESTAMP};
+  if(kind==='mail'){m.sub=String(sub||'').slice(0,100);m.body=String(body||'').slice(0,1000)}
+  ref.set(m).catch(function(e){fin({ok:false,why:/permission/i.test(String(e&&(e.code||e.message)))?'The server refused it. You both need to be online on the same network, and the database rules must be published.':'Could not send: '+(e&&e.message)})});
+  tm=setTimeout(function(){fin({ok:false,why:whyFail(p,ms)})},ms)}
+function onAck(s){var a=s.val();s.ref.remove().catch(function(){});if(!a)return;
+  var p=pend[a.rid];if(p&&a.from===p.uid)p.fin({ok:!!a.ok,why:String(a.why||'').slice(0,200),ts:+a.ts||serverNow(),at:Date.now()})}
+
+/* receiving */
+function onInbox(s){
+  var m=s.val(),ref=s.ref,k=s.key;if(!m||seen[k])return;seen[k]=1;
+  function drop(){ref.remove().catch(function(){})}
+  function ack(ok,why){if(typeof m.from!=='string')return;fb.db.ref('acks/'+m.from).push({rid:String(m.rid||''),ok:ok,why:why||'',from:fb.uid,ts:firebase.database.ServerValue.TIMESTAMP}).catch(function(){})}
+  if(typeof m.from!=='string'||m.from===fb.uid||(m.kind!=='ping'&&m.kind!=='mail')){drop();return}
+  if(serverNow()-(+m.ts||0)>60000){drop();return}
+  var q=peers[m.from],sn=q?q.net:(NETS.hasOwnProperty(m.net)?m.net:''),sd=q?q.device:(m.device==='phone'?'phone':'computer'),
+      nm=String(m.name||'Someone').slice(0,30),em=String(m.email||'').slice(0,60),ts=+m.ts||serverNow(),mail=m.kind==='mail',
+      sub=mail?String(m.sub||'(no subject)').slice(0,100):'',body=mail?String(m.body||'').slice(0,1000):'';
+  var peer={name:nm,email:em,seed:+m.seed||1,device:sd,net:sn};
+  if(!prof.net){ack(false,'They are not connected to Wi-Fi.');drop();return}
+  if(!sn||!(sn==='groundzero'||sn===prof.net)){ack(false,'They are on a different network.');drop();return}
+  if(mail&&post.length>=MAX){ack(false,'Their inbox is full (5/5).');drop();toast('Inbox full. An email from '+first(nm)+' bounced.');liveLog({dir:'recv',kind:'mail',ok:false,why:'Your inbox was full (5/5), so the email bounced.',sub:sub,peer:peer,ts:ts});return}
+  var mid=0;
+  if(mail){mid=mailId++;post.push({mid:mid,from:nm+' ('+em+')',to:prof.email,sub:sub,body:body,ts:ts});savePost();
+    if(!$('w-post').hidden&&mtab!=='new')postUI();if(!$('w-exp').hidden)expUI()}
+  ack(true);drop();
+  liveLog({dir:'recv',kind:m.kind,ok:true,why:'',sub:sub,peer:peer,ts:ts});
+  notify({kind:m.kind,name:nm,email:em,seed:peer.seed,device:sd,net:sn,ts:ts,sub:sub,mid:mid,path:mkPath({name:nm,dev:sd,net:sn},{you:1,dev:dev(),net:prof.net})})}
+
+/* traffic log entries for online mail and pings */
+function liveLog(o){var you={you:1,dev:dev(),net:prof.net||'none'},pe=o.peer,them={name:pe.name,dev:pe.device,net:pe.net},
+    P=o.dir==='sent'?mkPath(you,them):mkPath(them,you),
+    pts=P.map(function(n,i){return {x:60+i*110,y:60,type:n.t,name:n.l}}),
+    st=o.dir==='sent'?(o.ok?'Delivered':'Failed'):(o.ok?'Received':'Failed'),
+    e=logAdd(o.kind,pts,st,o.why,o.sub,-1,1,o.dir==='sent'&&!o.ok);
+  e.live=true;e.dir=o.dir;e.ts=o.ts;e.peer={name:pe.name,email:pe.email,seed:pe.seed,device:pe.device,net:pe.net};
+  e.pathTxt=P.map(function(n){return n.l}).join(' → ');e.from=o.dir==='sent'?'you':pe.name;e.to=o.dir==='sent'?pe.name:'you';
+  saveLive();return e}
+function liveInfo(e){if(!e.live)return '';var p=e.peer||{};
+  return '<div class="linfo"><span class="sav">'+avatar(p.seed)+'</span><div><b>'+esc(p.name)+'</b><br>'+esc(p.email)+'<br>'+(e.dir==='sent'?'To: ':'From: ')+esc(p.device)+' on '+esc(p.net)+'</div></div><p>When: '+esc(stamp(e.ts))+'</p>'}
+
+/* notification pop-up, queued one at a time */
+function notify(m){notifQ.push(m);if(!notifOn)notifNext()}
+function notifNext(){clearInterval(nTimer);var m=notifQ.shift();
+  if(!m){notifOn=null;$('notif').hidden=true;return}
+  notifOn=m;var mail=m.kind==='mail';
+  $('ntitle').textContent=mail?'You’ve got mail':'You’ve been pinged';
+  $('ncount').textContent=notifQ.length?'+'+notifQ.length+' waiting':'';
+  $('nbody').innerHTML='<div class="nwho"><span class="nav">'+avatar(m.seed)+'</span><div><b>'+esc(m.name)+'</b><br>'+esc(m.email)+'</div></div>'+
+    '<div class="nrow"><small>FROM</small>'+sp(m.device,18)+' '+esc(first(m.name)+'’s '+m.device+' on '+m.net)+'</div>'+
+    (mail?'<div class="nrow"><small>SUBJECT</small>'+esc(m.sub)+'</div>':'')+
+    '<div class="nrow"><small>PATH</small>'+esc(m.path.map(function(n){return n.l}).join(' → '))+'</div><svg id="nsvg" viewBox="0 0 320 84" role="img" aria-label="The message travelling along its path"></svg>'+
+    '<div class="nrow"><small>WHEN</small>'+esc(stamp(m.ts))+'</div>';
+  $('nbtn').innerHTML=(mail?'<button data-n="open">Open email</button>':'')+'<button data-n="ok" id="nok">OK</button>';
+  $('notif').hidden=false;nT0=Date.now();drawN();nTimer=setInterval(drawN,40);$('nok').focus()}
+function drawN(){var s=$('nsvg'),m=notifOn;if(!s||!m)return;
+  var P=m.path,n=P.length,xs=P.map(function(_,i){return 40+i*(240/(n-1))}),o='',i;
+  for(i=1;i<n;i++)o+='<line x1="'+xs[i-1]+'" y1="24" x2="'+xs[i]+'" y2="24" stroke="var(--wifi)" stroke-width="3" stroke-dasharray="6 5"/>';
+  P.forEach(function(p,j){o+='<g transform="translate('+(xs[j]-17)+' 6) scale(.7)">'+icon(p.t)+'</g><text class="lbl" x="'+xs[j]+'" y="66" style="font-size:10px">'+esc(p.l)+'</text>'});
+  var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,t=still?1:Math.min(1,((Date.now()-nT0)%3200)/2400),f=t*(n-1),k=Math.min(n-2,Math.floor(f)),u=f-k;
+  o+=envelope(xs[k]+(xs[k+1]-xs[k])*u,24,1);s.innerHTML=o}
+$('notif').addEventListener('click',function(e){var b=e.target.closest('[data-n]');if(!b)return;var m=notifOn;
+  if(b.dataset.n==='open'&&m){mtab='in';openMail=m.mid;notifNext();openWin('post');return}
+  notifNext()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&notifOn)notifNext()});
+
+/* scan: radar, then the people I can reach */
+function scanMsg(){var l=fbLevel();
+  if(l==='setup'||l==='error')return fb.msg;
+  if(!prof.net)return 'Join a Wi-Fi network first. Tap the Wi-Fi icon next to the clock.';
+  if(l==='connecting')return 'Connecting to the online service. Try again in a moment.';
+  if(l==='offline')return 'You are offline. Scan again when the connection is back.';
+  return ''}
+function scCard(p){return '<div class="scard"><span class="sav">'+avatar(p.seed)+'</span><div class="sinf"><b>'+esc(p.name)+'</b><span>'+esc(p.email)+'</span><span class="sdv">'+sp(p.device,16)+esc(p.device==='phone'?'Phone':'Computer')+' · '+esc(p.net)+'</span></div><div class="sbt"><button data-pg="'+esc(p.uid)+'"'+(pg.run?' disabled':'')+'>Ping</button><button data-em="'+esc(p.uid)+'">Email</button></div></div>'}
+function scanHTML(k){var st=scan[k];if(!st.s)return '';var m=scanMsg(),l;
+  if(m)return '<p class="scmsg">'+esc(m)+'</p>';
+  l=reachList();
+  if(st.s===1)return '<div class="radar" role="img" aria-label="Scanning"><i></i>'+l.slice(0,6).map(function(p,j){var a=(parseInt(p.uid.slice(0,4),36)||j*977)%360,r=18+((parseInt(p.uid.slice(4,8),36)||j*131)%26);return '<b style="left:'+(50+r*Math.cos(a)).toFixed(1)+'%;top:'+(50+r*Math.sin(a)).toFixed(1)+'%;animation-delay:'+(j*.2).toFixed(1)+'s"></b>'}).join('')+'</div><p class="scmsg">Scanning…</p>';
+  if(!l.length)return '<p class="scmsg">Nobody else is on this network. Ask a friend to join it.</p>';
+  return '<p class="scmsg"><b>'+l.length+(l.length===1?' person':' people')+' found</b> '+(isAdmin()?'across every network':'on '+esc(prof.net))+'</p>'+l.map(scCard).join('')}
+function scanDraw(k){var el=$('sc-'+k);if(el)el.innerHTML=scanHTML(k)}
+function scansRefresh(){['ping','post'].forEach(function(k){if(scan[k].s!==1)scanDraw(k)})}
+function scanGo(k){clearTimeout(scan[k].t);
+  if(scanMsg()){scan[k].s=2;scanDraw(k);return}
+  scan[k].s=1;scanDraw(k);scan[k].t=setTimeout(function(){scan[k].s=2;scanDraw(k)},1600)}
+function resolveTo(em){var l=reachList(),i;for(i=0;i<l.length;i++)if(l[i].email.toLowerCase()===em)return l[i];return null}
+pcEl.addEventListener('click',function(e){var t=e.target,b,p;
+  if(b=t.closest('[data-sc]')){scanGo(b.dataset.sc);return}
+  if(b=t.closest('[data-pg]')){p=peers[b.dataset.pg];if(p)pingTo(p);else scansRefresh();return}
+  if(b=t.closest('[data-em]')){p=peers[b.dataset.em];if(p)mailTo(p);else scansRefresh()}});
+function mailTo(p){draft.to=p.email;mtab='new';scan.post.s=0;openWin('post')}
+
+/* ping app */
+function pgArt(x,bad,p){var s=$('gsvg');if(!s)return;
+  s.innerHTML='<path d="M50 45H190" stroke="var(--wifi)" stroke-width="3" stroke-dasharray="6 5"/><g transform="translate(6 20)">'+icon(dev())+'</g><g transform="translate(186 20)">'+icon(p?p.device:'computer')+'</g>'+(bad?broken(x,45):envelope(x,45,1))}
+function pingUI(){var b=$('gbody');if(b.firstChild)return;
+  b.innerHTML='<h3>Ping a person</h3><p class="m">Tap Scan to see who you can reach, then tap Ping.</p><div class="scanrow"><button data-sc="ping">Scan</button></div><div id="sc-ping"></div><p id="gtarget" class="m"></p><svg id="gsvg" viewBox="0 0 240 90"></svg><p id="gmsg">Are they there? Send a ping to find out.</p>';
+  pgArt(56,false,null);scanDraw('ping')}
+function pingTo(p){if(pg.run)return;openWin('ping');pingUI();
+  pg={run:true,p:p,t0:Date.now(),res:null,ackAt:0,tm:0};scansRefresh();
+  $('gtarget').innerHTML='Pinging <b>'+esc(p.name)+'</b> ('+esc(p.email)+')…';$('gmsg').textContent='Packet on its way…';
+  sendOnline('ping',p,'','',function(r){pg.res=r;pg.rtt=(r.at||Date.now())-pg.t0;pg.ackAt=Math.max(Date.now(),pg.t0+1200)});
+  pg.tm=setInterval(pgTick,40)}
+function pgTick(){var now=Date.now(),el=now-pg.t0,r=pg.res,TR=1200,x0=56,x1=184,p=pg.p;
+  if(!$('gsvg')){clearInterval(pg.tm);pg.run=false;scansRefresh();return}
+  function out(){return x0+(x1-x0)*Math.min(1,el/TR)}
+  function stop(){clearInterval(pg.tm);pg.run=false;scansRefresh()}
+  if(!r){pgArt(out(),false,p);return}
+  if(!r.ok){pgArt(el<400?x0:(x0+x1)/2,true,p);$('gmsg').textContent='No reply. '+r.why;stop();return}
+  if(now<pg.ackAt){pgArt(out(),false,p);return}
+  var b=now-pg.ackAt;
+  if(b<TR)pgArt(x1-(x1-x0)*b/TR,false,p);
+  else{pgArt(x0,false,p);$('gmsg').textContent='Reply from '+p.name+' in '+(pg.rtt/1000).toFixed(1)+' s. They are online.';stop()}}
+
+/* wi-fi */
+function refreshWho(){if(!$('w-me').hidden)meUI();if(!$('w-exp').hidden)expUI()}
+function wifiUI(){var c=prof.net,h='';
+  if(wPick){h='<b>'+(wPick==='?'?'Hidden network':wPick)+'</b>'+(wPick==='?'?'<input id="wssid" placeholder="Network name" autocapitalize="off" autocomplete="off">':'')+'<input id="wpass" type="password" placeholder="Password" aria-label="Password"><button data-join>Connect</button><button data-w="">Back</button>'+(wMsg?'<p>'+wMsg+'</p>':'')}
+  else{h='<div class="wcard">'+ic('wifi',48)+'<b>'+(c||'Not connected')+'</b><span>'+(c?NETS[c][2]+' · '+(isAdmin()?'admin':'user'):'Pick a network below')+'</span></div><p class="wst"><i class="d'+fbLevel()+'"></i> Online service: <b>'+esc(fbText())+'</b><br>'+esc(fbDetail())+'</p>';
+    if(c==='groundzero'){var all=[me()].concat(Object.keys(peers).map(function(k){return peers[k]}));
+      h+=Object.keys(NETS).map(function(n){var l=all.filter(function(p){return p.net===n});return '<div class="wnet"><b>'+n+' ('+l.length+')</b>'+l.map(function(p){return '<small>'+esc(p.name)+' · '+esc(p.email)+' · '+esc(p.device)+'</small>'}).join('')+'</div>'}).join('')}
+    h+=Object.keys(NETS).filter(function(n){return n!==c&&(n!=='groundzero'||prof.role==='admin')}).map(function(n){return '<button data-w="'+n+'">'+ic(prof.known.indexOf(n)>=0?'wifi':'lock')+n+'</button>'}).join('')+(prof.role==='admin'?'':'<button data-w="?">Hidden network</button>')+(c?'<button data-wd>Disconnect</button>':'')}
+  wPan.innerHTML=h}
+function joinNet(k){prof.net=k;prof.assigned=1;if(k==='groundzero')prof.role='admin';if(prof.known.indexOf(k)<0)prof.known.push(k);saveProf();setTheme(NETS[k][1]);
+  wPick=wMsg='';scan.ping.s=scan.post.s=0;presSync(true);toast('Connected to '+k);refreshWho();wifiUI();scansRefresh();adminDesk();actSync();admSample()}
+function join(){var k=wPick==='?'?$('wssid').value.trim().toLowerCase():wPick;
+  if(!NETS.hasOwnProperty(k)||$('wpass').value!==NETS[k][0]){wMsg='Wrong network name or password.';return wifiUI()}
+  joinNet(k)}
+function leave(){prof.net='';saveProf();presSync(true);scan.ping.s=scan.post.s=0;toast('Disconnected from Wi-Fi');refreshWho();wifiUI();scansRefresh();adminDesk();actSync()}
+wBtn.addEventListener('click',function(e){e.stopPropagation();wPan.hidden=!wPan.hidden;startEl.hidden=true;wPick=wMsg='';if(!wPan.hidden)wifiUI()});
+wPan.addEventListener('click',function(e){e.stopPropagation();var b=e.target.closest('button');if(!b)return;
+  if('w' in b.dataset){var w0=b.dataset.w;if(w0&&w0!=='?'&&NETS.hasOwnProperty(w0)&&prof.known.indexOf(w0)>=0){joinNet(w0);return}wPick=w0;wMsg='';wifiUI();var i=wPan.querySelector('input');if(i)i.focus()}
+  else if('wd' in b.dataset)leave();
+  else if('join' in b.dataset)join()});
+wPan.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();join()}});
+pcEl.addEventListener('click',function(){wPan.hidden=true});
+
+/* ===== save, load and practice networks ===== */
+var LVC={Easy:'var(--s2)',Medium:'var(--s4)',Hard:'var(--s1)',Expert:'var(--s3)'};
+function tn(ns,ls){return {nodes:ns.map(function(a){var o={id:a[0],type:a[1],nx:a[2],ny:a[3],name:a[4]},e=a[5]||{};for(var k in e)o[k]=e[k];return o}),links:ls.map(function(l){return {a:l[0],b:l[1],kind:l[2]}})}}
+var TESTNETS=[
+ {file:'1 Easy - One wire blacklist.net',level:'Easy',desc:'A router with a single cable to Desk-PC. The phone and laptop use Wi-Fi. Desk-PC blacklists host 3, so the phone cannot ping or mail it but the laptop can.',
+  data:tn([[1,'router',.5,.1,'Router',{prefix:'192.168.192'}],[2,'computer',.15,.85,'Desk-PC',{fw:{mode:'black',rules:['3'],hidden:false}}],[3,'phone',.55,.85,'Guest-Phone'],[4,'computer',.9,.85,'Laptop']],[[1,2,'wired'],[1,3,'wireless'],[1,4,'wireless']])},
+ {file:'2 Easy - One wire whitelist.net',level:'Easy',desc:'The same one-cable setup, but Desk-PC uses a whitelist that only allows host 4. Only the laptop gets through; the phone is dropped.',
+  data:tn([[1,'router',.5,.1,'Router',{prefix:'192.168.192'}],[2,'computer',.15,.85,'Desk-PC',{fw:{mode:'white',rules:['4'],hidden:false}}],[3,'phone',.55,.85,'Guest-Phone'],[4,'computer',.9,.85,'Laptop']],[[1,2,'wired'],[1,3,'wireless'],[1,4,'wireless']])},
+ {file:'3 Medium - Simple switch.net',level:'Medium',desc:'One router, one switch with three PCs, and a phone on Wi-Fi. Ping across the switch and out through the router.',
+  data:tn([[1,'router',.5,.05,'Router',{prefix:'192.168.192'}],[2,'switch',.5,.45,'Switch'],[3,'computer',.1,.95,'PC-A'],[4,'computer',.37,.95,'PC-B'],[5,'computer',.63,.95,'PC-C'],[6,'phone',.9,.1,'Phone']],[[1,2,'wired'],[2,3,'wired'],[2,4,'wired'],[2,5,'wired'],[1,6,'wireless']])},
+ {file:'4 Hard - Large multi-switch.net',level:'Hard',desc:'A core switch feeds three more switches and seven PCs, with two phones on Wi-Fi. Server only accepts mail and pings from Admin-PC.',
+  data:tn([[1,'router',.5,0,'Router',{prefix:'192.168.192'}],[2,'phone',.1,0,'Phone-1'],[3,'phone',.9,0,'Phone-2'],[4,'switch',.5,.33,'Core'],
+   [5,'computer',.1,.33,'Server',{fw:{mode:'white',rules:['5'],hidden:false}}],[6,'computer',.9,.33,'Admin-PC'],[7,'switch',.16,.66,'Sw-A'],[8,'switch',.5,.66,'Sw-B'],[9,'switch',.84,.66,'Sw-C'],
+   [10,'computer',.02,1,'A1'],[11,'computer',.25,1,'A2'],[12,'computer',.4,1,'B1'],[13,'computer',.6,1,'B2'],[14,'computer',.74,1,'C1'],[15,'computer',.87,1,'C2'],[16,'computer',1,1,'C3']],
+   [[1,4,'wired'],[4,5,'wired'],[4,6,'wired'],[4,7,'wired'],[4,8,'wired'],[4,9,'wired'],[7,10,'wired'],[7,11,'wired'],[8,12,'wired'],[8,13,'wired'],[9,14,'wired'],[9,15,'wired'],[9,16,'wired'],[1,2,'wireless'],[1,3,'wireless']])},
+ {file:'5 Expert - Multi router.net',level:'Expert',desc:'Three routers in a row (North, Core, South), each with its own address range. Ping and mail across networks. PC-S1 only accepts PC-N1.',
+  data:tn([[1,'router',.08,.08,'Router-North',{prefix:'192.168.192'}],[2,'router',.5,.08,'Router-Core',{prefix:'192.67.100'}],[3,'router',.92,.08,'Router-South',{prefix:'172.16.10'}],
+   [4,'switch',.08,.5,'Switch-N'],[5,'switch',.92,.5,'Switch-S'],[6,'computer',.0,1,'PC-N1'],[7,'computer',.2,1,'PC-N2'],
+   [8,'computer',.4,.6,'PC-Mid'],[9,'phone',.6,.6,'Phone-Mid'],[10,'computer',.8,1,'PC-S1',{fw:{mode:'white',rules:['192.168.192.2'],hidden:false}}],[11,'computer',1,1,'PC-S2'],
+   [12,'phone',.26,.45,'Phone-N'],[13,'phone',.74,.45,'Phone-S']],
+   [[1,2,'wired'],[2,3,'wired'],[1,4,'wired'],[3,5,'wired'],[4,6,'wired'],[4,7,'wired'],[5,10,'wired'],[5,11,'wired'],[1,12,'wireless'],[2,8,'wireless'],[2,9,'wireless'],[3,13,'wireless']])}
+];
+function loadNets(){return loadJ('nb-nets').filter(function(x){return x&&typeof x.file==='string'&&x.data&&Array.isArray(x.data.nodes)&&Array.isArray(x.data.links)})}
+function snap(){var W=wrap.clientWidth||600,H=wrap.clientHeight||300,ww=Math.max(1,W-124),hh=Math.max(1,H-110);
+  return {v:1,nodes:nodes.map(function(n){var o={id:n.id,type:n.type,nx:+((n.x-62)/ww).toFixed(4),ny:+((n.y-38)/hh).toFixed(4),name:n.name};
+    if(n.type==='router'){o.prefix=n.prefix;o.ds=n.ds;o.de=n.de;o.max=n.max;o.internet=n.internet}
+    else if(n.type!=='switch'){o.mode=n.mode;o.ip=n.ip;if(n.fw)o.fw={mode:n.fw.mode,rules:n.fw.rules.slice(),hidden:!!n.fw.hidden}}
+    return o}),links:links.map(function(l){return {a:l.a,b:l.b,kind:l.kind}})}}
+function loadNetData(d){var W=wrap.clientWidth||600,H=wrap.clientHeight||300,ww=Math.max(1,W-124),hh=Math.max(1,H-110),ids={},mx=0;
+  closeOS();closeChooser();
+  nodes=[];links=[];sims=[];drops=[];fx.innerHTML='';sel=null;selType=null;linkFrom=null;pkey='';counts={router:0,switch:0,computer:0,phone:0};
+  d.nodes.forEach(function(q){if(!TYPES[q.type])return;
+    var n={id:q.id,type:q.type,x:Math.round(62+Math.max(0,Math.min(1,+q.nx||0))*ww),y:Math.round(38+Math.max(0,Math.min(1,+q.ny||0))*hh),name:String(q.name||TYPES[q.type]).slice(0,20)};
+    if(q.type==='router'){if(q.prefix&&okPrefix(q.prefix))n.prefix=q.prefix;if(q.ds)n.ds=q.ds;if(q.de)n.de=q.de;if(q.max)n.max=q.max;n.internet=q.internet!==false}
+    else if(q.type!=='switch'){n.mode=q.mode==='manual'?'manual':'auto';n.ip=q.ip||'';var f=q.fw||{};n.fw={mode:f.mode==='white'?'white':'black',rules:(f.rules||[]).filter(function(r){return !validRule(String(r))}).slice(0,30),hidden:!!f.hidden};n.inbox=[];n.term=[]}
+    ids[n.id]=1;mx=Math.max(mx,n.id);counts[n.type]++;nodes.push(n)});
+  d.links.forEach(function(l){if(ids[l.a]&&ids[l.b]&&l.a!==l.b)links.push({id:0,a:l.a,b:l.b,kind:l.kind==='wireless'?'wireless':'wired'})});
+  uid=mx+1;links.forEach(function(l){l.id=uid++});
+  tool='select';fit();render()}
+var nfMode='';
+function nfShow(t,body,btn){$('nftitle').textContent=t;$('nfbody').innerHTML=body;$('nfbtn').innerHTML=btn;$('nfile').hidden=false}
+function nfHide(){$('nfile').hidden=true;nfMode=''}
+function openSave(){if(!nodes.length){flashMsg('Nothing to save yet. Place some devices first.');return}
+  nfMode='save';var mine=loadNets();
+  nfShow('Save network','<label class="m">File name<input id="nfname" maxlength="30" autocomplete="off" placeholder="my network"></label><p class="m">Saved in Files, My networks.'+(mine.length?' Tap a file to overwrite it.':'')+'</p><div class="nfl">'+mine.map(function(x){return '<button data-nfo="'+esc(x.file)+'">'+esc(x.file)+'<small>'+x.data.nodes.length+' devices</small></button>'}).join('')+'</div>','<button data-nf="cancel">Cancel</button><button class="pri" data-nf="save">Save</button>');
+  setTimeout(function(){var i=$('nfname');if(i)i.focus()},0)}
+function openLoad(){nfMode='load';var mine=loadNets();
+  nfShow('Load network',(nodes.length?'<p class="m">Loading replaces what is on the canvas.</p>':'')+'<h4>Test networks</h4><div class="nfl">'+TESTNETS.map(function(x,i){return '<button data-nfl="t'+i+'"><span><span class="lv" style="--lc:'+LVC[x.level]+'">'+x.level+'</span> '+esc(x.file.replace(/^\d+ \w+ - /,'').replace(/\.net$/,''))+'</span></button>'}).join('')+'</div><h4>My networks</h4>'+(mine.length?'<div class="nfl">'+mine.map(function(x,i){return '<button data-nfl="m'+i+'">'+esc(x.file)+'<small>'+x.data.nodes.length+' devices</small></button>'}).join('')+'</div>':'<p class="m">Nothing saved yet. Use Save to add one.</p>'),'<button data-nf="cancel">Cancel</button>')}
+function doSave(){var i=$('nfname');if(!i)return;var nm=i.value.replace(/\.net$/i,'').replace(/[^A-Za-z0-9 _-]/g,'').trim().slice(0,30);if(!nm){i.focus();return}
+  var f=nm+'.net',all=loadNets(),k=all.findIndex(function(x){return x.file.toLowerCase()===f.toLowerCase()}),e={file:f,ts:Date.now(),data:snap()};
+  if(k>=0)all[k]=e;else{if(all.length>=30){toast('My networks is full (30 files). Delete one in Files first.');return}all.push(e)}
+  saveJ('nb-nets',all);
+  if(!loadNets().some(function(x){return x.file===f})){toast('Could not save. Browser storage is full or blocked.');return}
+  nfHide();toast('Saved '+f+' in My networks');if(!$('w-exp').hidden)expUI()}
+$('nfile').addEventListener('click',function(e){if(e.target.id==='nfile'){nfHide();return}var b=e.target.closest('button');if(!b)return;
+  if(b.id==='nfx'||b.dataset.nf==='cancel')nfHide();
+  else if(b.dataset.nf==='save')doSave();
+  else if(b.dataset.nfo!==undefined){$('nfname').value=b.dataset.nfo.replace(/\.net$/i,'')}
+  else if(b.dataset.nfl){var k=b.dataset.nfl,x=k.charAt(0)==='t'?TESTNETS[+k.slice(1)]:loadNets()[+k.slice(1)];if(x){loadNetData(x.data);nfHide();toast('Opened '+x.file)}}});
+$('nfile').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='nfname'){e.preventDefault();doSave()}if(e.key==='Escape')nfHide()});
+
+/* ===== photos, topology check, challenges ===== */
+var TOPON={star:'Star',bus:'Bus',ring:'Ring'};
+var CHAL=[
+ {k:'star',t:'Star topology',d:'One central switch or router with at least 3 computers or phones, each linked only to the centre.',tip:'Place a switch, add 3 or more computers, and link each one to the switch.'},
+ {k:'bus',t:'Bus topology',d:'A backbone line of at least 3 devices joined one after another, with computers hanging off it. No loops and no branches off the line.',tip:'Chain 3 switches in a row, then link a computer to each switch.'},
+ {k:'ring',t:'Ring topology',d:'A closed loop of at least 3 devices, each linked to the next and the last linked back to the first, with computers hanging off it.',tip:'Link 3 switches in a circle, then link a computer to each switch.'}];
+function topoList(d){var adj={},type={},res={};d.nodes.forEach(function(n){adj[n.id]=[];type[n.id]=n.type});
+  d.links.forEach(function(l){if(adj[l.a]&&adj[l.b]&&l.a!==l.b&&adj[l.a].indexOf(l.b)<0){adj[l.a].push(l.b);adj[l.b].push(l.a)}});
+  var seen={},end=function(i){return type[i]==='computer'||type[i]==='phone'},deg=function(i){return adj[i].length};
+  d.nodes.forEach(function(n){if(seen[n.id])return;var comp=[],q=[n.id];seen[n.id]=1;
+    while(q.length){var c=q.pop();comp.push(c);adj[c].forEach(function(o){if(!seen[o]){seen[o]=1;q.push(o)}})}
+    var nl=comp.filter(function(i){return deg(i)>1}),lf=comp.filter(function(i){return deg(i)===1}),ends=comp.filter(end).length;
+    if(nl.length===1&&(type[nl[0]]==='switch'||type[nl[0]]==='router')&&lf.length>=3&&lf.every(end))res.star=1;
+    if(nl.length>=3&&ends>=3){var nn=function(i){return adj[i].filter(function(o){return deg(o)>1})};
+      if(nl.every(function(i){return nn(i).length<=2})){var e2=nl.reduce(function(a,i){return a+nn(i).length},0)/2;
+        if(e2===nl.length-1&&nl.every(function(i){return end(i)||adj[i].some(function(o){return deg(o)===1&&end(o)})}))res.bus=1;else if(e2===nl.length&&nl.every(function(i){return nn(i).length===2}))res.ring=1}}});
+  return Object.keys(res)}
+function safeImg(u){return typeof u==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u)?u:''}
+function loadPhotos(){return loadJ('nb-photos').filter(function(x){return x&&x.id&&x.file&&safeImg(x.img)&&x.data&&Array.isArray(x.data.nodes)})}
+function savePhotos(a){saveJ('nb-photos',a)}
+function pname(ts){var d=new Date(ts),p=function(n){return ('0'+n).slice(-2)};return 'photo_'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.jpg'}
+function takePhoto(){
+  if(!nodes.length){flashMsg('Place some devices first, then take a photo.');return}
+  var all=loadPhotos();if(all.length>=20){toast('Photos is full (20). Delete one in Files first.');return}
+  var cs=getComputedStyle(document.documentElement),C=function(n){return cs.getPropertyValue(n).trim()||'#000'},
+    ink=C('--ink'),paper=C('--paper'),bg=C('--bg'),grd=C('--grid'),t1=C('--t1'),t2=C('--t2'),wf=C('--a2');
+  var xs=nodes.map(function(n){return n.x}),ys=nodes.map(function(n){return n.y}),x0=Math.min.apply(0,xs)-70,y0=Math.min.apply(0,ys)-60,w=Math.max.apply(0,xs)+70-x0,h=Math.max.apply(0,ys)+78-y0;
+  if(w<280){x0-=(280-w)/2;w=280}if(h<210){y0-=(210-h)/2;h=210}
+  var sc=Math.max(1,Math.min(2,760/w)),c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);
+  var g=c.getContext('2d');if(!g){toast('This browser cannot take photos.');return}
+  g.scale(sc,sc);g.translate(-x0,-y0);g.fillStyle=bg;g.fillRect(x0,y0,w,h);
+  g.strokeStyle=grd;g.lineWidth=1;var q;
+  for(q=Math.floor(x0/28)*28;q<x0+w;q+=28){g.beginPath();g.moveTo(q+.5,y0);g.lineTo(q+.5,y0+h);g.stroke()}
+  for(q=Math.floor(y0/28)*28;q<y0+h;q+=28){g.beginPath();g.moveTo(x0,q+.5);g.lineTo(x0+w,q+.5);g.stroke()}
+  g.lineWidth=3;g.lineCap='round';
+  links.forEach(function(l){var a=node(l.a),b=node(l.b);if(!a||!b)return;g.strokeStyle=l.kind==='wired'?ink:wf;g.setLineDash(l.kind==='wired'?[]:[7,6]);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()});
+  g.setLineDash([]);g.font='600 13px "JetBrains Mono",monospace';g.textAlign='center';
+  nodes.forEach(function(n){var rows=sprites()[n.type],o=Math.floor((16-rows.length)/2);
+    rows.forEach(function(r,j){for(var i=0;i<16;i++){var ch=r.charAt(i);if(ch==='.')continue;g.fillStyle=ch==='+'?paper:ch==='a'?t1:ch==='b'?t2:ink;g.fillRect(n.x-24+i*3,n.y-24+(j+o)*3,3,3)}});
+    g.lineWidth=4;g.strokeStyle=bg;g.fillStyle=ink;var nm=n.name.length>12?n.name.slice(0,11)+'…':n.name;g.strokeText(nm,n.x,n.y+48);g.fillText(nm,n.x,n.y+48);
+    if(n.type!=='switch'){g.font='500 11px "JetBrains Mono",monospace';var ip=n.addr||'no IP';g.strokeText(ip,n.x,n.y+62);g.fillText(ip,n.x,n.y+62);g.font='600 13px "JetBrains Mono",monospace'}});
+  var d=snap(),ts=Date.now(),rec={id:'p'+ts,file:pname(ts),ts:ts,img:c.toDataURL('image/jpeg',.82),data:d,topos:topoList(d)};
+  all.push(rec);savePhotos(all);
+  if(!loadPhotos().some(function(p){return p.id===rec.id})){toast('Could not save the photo. Browser storage is full or blocked.');return}
+  var fl=document.createElement('div');fl.className='shutter';wrap.appendChild(fl);setTimeout(function(){fl.remove()},500);
+  toast('Photo saved in Files, Photos.'+(rec.topos.length?' It shows: '+rec.topos.map(function(t){return TOPON[t]}).join(', ')+'.':''));
+  if(!$('w-exp').hidden)expUI();if(!$('w-chal').hidden)chalUI()}
+function photoDetail(x){return '<div class="fdoc"><h4>'+esc(x.file)+'</h4><p><img class="pimg" src="'+safeImg(x.img)+'" alt="Photo of your network"></p><p class="m">'+esc(netInfo(x))+'<br>Shows: '+(x.topos.length?x.topos.map(function(t){return TOPON[t]}).join(', '):'no star, bus or ring yet')+'<br>Taken '+esc(stamp(x.ts))+'</p><div class="r"><button data-ex="gochal">Open Challenges</button><button data-ex="loadnet">'+sp('net',20)+' Open in NETWORK.EXE</button><button data-ex="delnet">'+ic('trash')+' Delete</button></div></div>'}
+
+var chal={pick:{},open:'',msg:{},big:'',filter:'all',subs:{},remote:{},suberr:false,subOn:false,subRef:null};
+try{var cs0=JSON.parse(localStorage.getItem('nb-subs'));if(cs0&&typeof cs0==='object'&&!Array.isArray(cs0))chal.subs=cs0}catch(x){}
+function saveSubs(){try{localStorage.setItem('nb-subs',JSON.stringify(chal.subs))}catch(x){}}
+function chalMsg(k,t){chal.msg[k]=t;chalUI()}
+function dstr(ts){var d=new Date(ts||Date.now());return (d.getMonth()+1)+'.'+d.getDate()+'.'+d.getFullYear()}
+function chalUser(){var ph=loadPhotos(),done=CHAL.filter(function(c){return chal.subs[c.k]}).length,h='<h3>Challenges</h3><p class="m">Build each topology in NETWORK.EXE, tap Photo, then attach the photo here and submit it. '+done+' of 3 submitted.</p>';
+  CHAL.forEach(function(c){var sb=chal.subs[c.k],pk=chal.pick[c.k],pp=ph.filter(function(p){return p.id===pk})[0];
+    h+='<div class="ccard"><h4>'+sp('chal',20)+' '+c.t+'<span class="cst'+(sb?' ok':'')+'">'+(sb?(sb.up?'Submitted '+dstr(sb.ts):'Saved here only'):'Not submitted')+'</span></h4><p>'+c.d+'</p><p class="m">'+c.tip+'</p>'+
+    (sb&&safeImg(sb.img)?'<div class="r"><img class="pimg" style="width:120px" src="'+safeImg(sb.img)+'" alt="Your submitted photo"></div>':'')+
+    '<div class="r"><button data-ch="pick" data-k="'+c.k+'">'+sp('cam',20)+(pp?' Change photo':' Attach photo')+'</button>'+(pp?'<button data-ch="submit" data-k="'+c.k+'">'+(sb?'Resubmit':'Submit')+'</button><span class="m">'+esc(pp.file)+'</span>':'')+'</div>';
+    if(chal.open===c.k)h+=ph.length?'<div class="pgrid">'+ph.slice().reverse().map(function(p){return '<button class="thumb'+(pk===p.id?' on':'')+'" data-ch="choose" data-k="'+c.k+'" data-id="'+esc(p.id)+'"><img src="'+safeImg(p.img)+'" alt=""><span>'+(p.topos.indexOf(c.k)>=0?'✓ ':'')+esc(p.topos.length?p.topos.map(function(t){return TOPON[t]}).join(', '):'no topology')+'</span></button>'}).join('')+'</div>':'<p class="m">No photos yet. Open NETWORK.EXE, build it and tap Photo.</p>';
+    if(chal.msg[c.k])h+='<p class="m">'+esc(chal.msg[c.k])+'</p>';
+    h+='</div>'});
+  return h}
+function subList(){var out=[],seen={};Object.keys(chal.remote).forEach(function(k){var v=chal.remote[k];out.push(v);seen[v.uid+'_'+v.k]=1});
+  Object.keys(chal.subs).forEach(function(k){var s=chal.subs[k];if(!TOPON[k]||(fb.uid&&seen[fb.uid+'_'+k]))return;out.push({k:k,uid:'local',name:prof.name,email:prof.email,net:prof.net,device:dev(),seed:prof.seed,ts:s.ts,img:s.img})});
+  return out.sort(function(a,b){return b.ts-a.ts})}
+function polHTML(v,i,big){var r=big?0:((i*37)%7-3)*.7,u=v.uid+'_'+v.k,inner='<span class="phw"><img alt="'+esc(TOPON[v.k])+' topology by '+esc(v.name)+'" src="'+safeImg(v.img)+'"></span><span class="cap"><b>'+TOPON[v.k]+' · '+esc(v.name)+'</b><small>'+esc(v.email)+'</small><small>'+dstr(v.ts)+(v.net?' · '+esc(v.net):'')+'</small></span>';
+  return big?'<div class="pol big">'+inner+'</div>':'<button class="pol" data-ch="big" data-id="'+esc(u)+'" style="--r:'+r.toFixed(1)+'deg">'+inner+'</button>'}
+function chalAdmin(){var l=subList(),h;
+  if(chal.big){var v=l.filter(function(x){return x.uid+'_'+x.k===chal.big})[0];
+    if(v)return '<button data-ch="back">← All submissions</button>'+polHTML(v,0,true)+'<p class="m" style="text-align:center">'+esc(v.name)+' · '+esc(v.email)+'<br>'+esc(v.device)+' on '+esc(v.net||'no network')+' · '+esc(stamp(v.ts))+'</p>'+(peers[v.uid]?'<div class="r" style="justify-content:center"><button data-pg="'+esc(v.uid)+'">Ping</button><button data-em="'+esc(v.uid)+'">Email</button></div>':'');
+    chal.big=''}
+  var cnt={all:l.length};CHAL.forEach(function(c){cnt[c.k]=l.filter(function(x){return x.k===c.k}).length});
+  var f=chal.filter==='all'?l:l.filter(function(x){return x.k===chal.filter});
+  h='<h3>Submissions</h3><p class="m">Every challenge photo, labelled with who sent it.</p><div class="chips2">'+['all'].concat(CHAL.map(function(c){return c.k})).map(function(k){return '<button data-ch="filter" data-k="'+k+'"'+(chal.filter===k?' class="on"':'')+'>'+(k==='all'?'All':TOPON[k])+' ('+cnt[k]+')</button>'}).join('')+'</div>';
+  h+=f.length?'<div class="wall">'+f.map(function(v,i){return polHTML(v,i)}).join('')+'</div>':'<p class="m">No submissions here yet.</p>';
+  if(chal.suberr)h+='<p class="m">Could not read submissions. The database needs a submissions rule (see SETUP.md).</p>';
+  return h}
+function chalUI(){var b=$('cbody');if(!b)return;var top=b.scrollTop;b.innerHTML=isAdmin()?chalAdmin():chalUser();b.scrollTop=top}
+function chalSubmit(k){var c=CHAL.filter(function(x){return x.k===k})[0],ph=loadPhotos().filter(function(p){return p.id===chal.pick[k]})[0];
+  if(!ph){chalMsg(k,'Attach a photo first.');return}
+  if(ph.topos.indexOf(k)<0){chalMsg(k,'That photo does not show a '+c.t.toLowerCase()+'. Check the tip, build it and take a new photo.');return}
+  chal.subs[k]={k:k,ts:Date.now(),img:ph.img,up:0};saveSubs();
+  if(!fb.db||!fb.uid){chalMsg(k,'Saved on this device, but the online service is not connected so an admin cannot see it yet. Submit again once you are online.');return}
+  var rec={k:k,uid:fb.uid,name:prof.name,email:prof.email,net:prof.net||'',device:dev(),seed:prof.seed,ts:firebase.database.ServerValue.TIMESTAMP,img:ph.img};
+  chalMsg(k,'Sending…');
+  fb.db.ref('submissions/'+fb.uid+'_'+k).set(rec).then(function(){chal.subs[k].up=1;chal.subs[k].ts=Date.now();saveSubs();chalMsg(k,'Submitted. An admin can see it now.')}).catch(function(e){chalMsg(k,'Saved on this device but the upload failed'+(/permission/i.test(String(e&&(e.code||e.message)))?': the database does not allow submissions yet.':'.'))})}
+function subSync(){var want=isAdmin()&&!!fb.db&&!!fb.uid;
+  if(want&&!chal.subOn){chal.subOn=true;chal.suberr=false;chal.subRef=fb.db.ref('submissions');
+    chal.subRef.on('value',function(s){var v=s.val()||{},o={};Object.keys(v).forEach(function(key){var x=v[key];if(!x||!TOPON[x.k]||!safeImg(x.img))return;
+      o[key]={k:x.k,uid:String(x.uid||''),name:String(x.name||'').slice(0,30),email:String(x.email||'').slice(0,60),net:String(x.net||'').slice(0,20),device:x.device==='phone'?'phone':'computer',seed:+x.seed||1,ts:+x.ts||0,img:x.img}});
+      chal.remote=o;if(!$('w-chal').hidden)chalUI()},function(){chal.suberr=true;chal.subOn=false;if(!$('w-chal').hidden)chalUI()})}
+  else if(!want&&chal.subOn){try{chal.subRef.off()}catch(x){}chal.subOn=false;chal.subRef=null;chal.remote={}}}
+$('cbody').addEventListener('click',function(e){var b=e.target.closest('[data-ch]');if(!b)return;var a=b.dataset.ch,k=b.dataset.k;
+  if(a==='pick')chal.open=chal.open===k?'':k;
+  else if(a==='choose'){chal.pick[k]=b.dataset.id;chal.open='';chal.msg[k]=''}
+  else if(a==='submit')return chalSubmit(k);
+  else if(a==='big')chal.big=b.dataset.id;
+  else if(a==='back')chal.big='';
+  else if(a==='filter')chal.filter=k;
+  chalUI()});
+
+/* ===== admin monitor ===== */
+var ANETS=['network 1','network 2'],WMS=360000,adm={s:[],ev:{'network 1':[],'network 2':[]},err:false,on:false,ref:null};
+function adminDesk(){var a=isAdmin(),di=$('icons').querySelector('[data-open=admin]'),si=startEl.querySelector('[data-open=admin]');
+  if(a&&!di)$('icons').insertAdjacentHTML('beforeend',"<button class='dico' data-open='admin'>"+sp('admin',44)+'ADMIN.EXE</button>');
+  if(a&&!si){var hr=startEl.querySelector('hr');if(hr)hr.insertAdjacentHTML('beforebegin',"<button data-open='admin'>"+sp('admin',20)+'Admin monitor</button>')}
+  if(!a){if(di)di.remove();if(si)si.remove();var w=$('w-admin');if(!w.hidden){w.hidden=true;drawTasks()}}
+  if(!$('w-chal').hidden)chalUI()}
+function admCount(n){return Object.keys(peers).filter(function(k){return peers[k].net===n}).length}
+function admSample(){if(!isAdmin())return;var t=serverNow(),cut=t-WMS;adm.s.push({t:t,a:admCount('network 1'),b:admCount('network 2')});if(adm.s.length>90)adm.s.shift();
+  ANETS.forEach(function(n){adm.ev[n]=adm.ev[n].filter(function(x){return x>cut})});adminRefresh()}
+setInterval(admSample,5000);
+function logAct(kind,p){if(!fb.db||!fb.uid)return;var n=ANETS.indexOf(prof.net)>=0?prof.net:(p&&ANETS.indexOf(p.net)>=0?p.net:'');if(!n)return;
+  fb.db.ref('activity').push({net:n,kind:kind,ts:firebase.database.ServerValue.TIMESTAMP}).catch(function(){})}
+function actSync(){var want=isAdmin()&&!!fb.db&&!!fb.uid;subSync();
+  if(want&&!adm.on){adm.on=true;adm.err=false;adm.ref=fb.db.ref('activity').limitToLast(400);
+    adm.ref.on('child_added',function(s){var v=s.val();if(!v||!adm.ev[v.net])return;var ts=+v.ts||serverNow();
+      if(serverNow()-ts>3600000){s.ref.remove().catch(function(){});return}
+      adm.ev[v.net].push(ts);adminRefresh()},function(){adm.err=true;adm.on=false;adminRefresh()})}
+  else if(!want&&adm.on){try{adm.ref.off()}catch(x){}adm.on=false;adm.ref=null}}
+function admRows(){var all=Object.keys(peers).map(function(k){return peers[k]}).sort(function(a,b){return a.net===b.net?a.name.localeCompare(b.name):a.net.localeCompare(b.net)});
+  if(!all.length)return '<p class="m">Nobody else is online right now.</p>';
+  return '<table class="tbl"><tr><th>Name</th><th>Device</th><th>Network</th><th></th></tr>'+all.map(function(p){return '<tr><td><b>'+esc(p.name)+'</b><br><small>'+esc(p.email)+'</small></td><td>'+sp(p.device,20)+'</td><td>'+esc(p.net)+'</td><td><button data-pg="'+esc(p.uid)+'">Ping</button> <button data-em="'+esc(p.uid)+'">Email</button></td></tr>'}).join('')+'</table>'}
+function admChart(n,i,col){var S=adm.s,W=300,H=100,L=24,T=6,B=16,R=4,pw=W-L-R,ph=H-T-B,N=72,now=serverNow(),ev=adm.ev[n],bk=[],j,c=0;
+  for(j=0;j<N;j++)bk.push(0);
+  ev.forEach(function(t){var k=Math.floor((t-(now-N*5000))/5000);if(k>=0&&k<N)bk[k]++});
+  var key=i?'b':'a',mx=Math.max(3,Math.max.apply(0,bk),Math.max.apply(0,S.map(function(x){return x[key]})));
+  var o='<rect x="'+L+'" y="'+T+'" width="'+pw+'" height="'+ph+'" fill="none" stroke="var(--ink)" stroke-opacity=".4"/>';
+  [0,.5,1].forEach(function(f){var y=T+ph*(1-f);o+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+y+'" y2="'+y+'" stroke="var(--ink)" stroke-opacity=".15"/><text x="'+(L-4)+'" y="'+(y+3)+'" text-anchor="end" font-size="8" fill="var(--ink)">'+Math.round(mx*f)+'</text>'});
+  bk.forEach(function(v,k){if(!v)return;var h=ph*v/mx;o+='<rect x="'+(L+pw*k/N).toFixed(1)+'" y="'+(T+ph-h).toFixed(1)+'" width="'+(pw/N*.8).toFixed(1)+'" height="'+h.toFixed(1)+'" fill="var(--s4)" opacity=".8"/>'});
+  var pts=S.filter(function(x){return now-x.t<=WMS}).map(function(x){return [L+pw*(1-(now-x.t)/WMS),T+ph*(1-x[key]/mx)]});
+  if(pts.length>1)o+='<path d="M'+pts.map(function(p){return p[0].toFixed(1)+' '+p[1].toFixed(1)}).join('L')+'" fill="none" stroke="'+col+'" stroke-width="2.5"/>';
+  else if(pts.length)o+='<circle cx="'+pts[0][0].toFixed(1)+'" cy="'+pts[0][1].toFixed(1)+'" r="3" fill="'+col+'"/>';
+  o+='<text x="'+L+'" y="'+(H-3)+'" font-size="8" fill="var(--ink)">6 min ago</text><text x="'+(L+pw)+'" y="'+(H-3)+'" text-anchor="end" font-size="8" fill="var(--ink)">now</text>';
+  return '<svg class="achart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Activity on '+n+'">'+o+'</svg>'}
+function adminRefresh(force){var w=$('w-admin');if(!w||(w.hidden&&!force)||!isAdmin())return;
+  var a=admCount('network 1'),b=admCount('network 2'),tot=Object.keys(peers).length,m1=adm.ev['network 1'].length,m2=adm.ev['network 2'].length,box=$('abody'),top=box.scrollTop;
+  box.innerHTML='<h3>Network monitor</h3><p class="m">'+tot+(tot===1?' person':' people')+' online. network 1: '+a+'. network 2: '+b+'.</p><h4>Active users</h4>'+admRows()+'<h4>Activity</h4><div class="alg"><span><i style="background:var(--ink)"></i>People online</span><span><i style="background:var(--s4)"></i>Pings and emails</span></div>'+
+    '<b>network 1</b> <span class="m">'+a+' online, '+m1+' messages in 6 min</span>'+admChart('network 1',0,'var(--s2)')+'<b>network 2</b> <span class="m">'+b+' online, '+m2+' messages in 6 min</span>'+admChart('network 2',1,'var(--s3)')+
+    (adm.err?'<p class="m">Message counts need an activity rule in the database (see SETUP.md). People counts still work.</p>':'');
+  box.scrollTop=top}
+function adminWin(){if(!adm.s.length)admSample();adminRefresh(true)}
+
+/* tutorial */
+function has(t){return nodes.filter(function(n){return n.type===t})[0]}
+function wired(t){var a=has(t),r=has('router');return a&&r&&reach(a,r)}
+var TUT=[['Pick Router, then tap the canvas.',function(){return has('router')}],['Now place a Computer.',function(){return has('computer')}],['Place a Phone too.',function(){return has('phone')}],['Choose Link, tap the computer, then the router.',function(){return wired('computer')}],['Link the phone to the router.',function(){return wired('phone')}],['Choose Select, tap the computer, open Terminal and ping the phone.',function(){return logs.some(function(l){return l.kind==='ping'&&l.status==='Delivered'&&l.pts.length>2})}]];
+var tStep=0,tOn=true;try{tOn=!sessionStorage.getItem('nb-tut')}catch(x){}
+function tutUI(){var el=$('tut');el.hidden=!tOn;if(!tOn)return;var end=tStep>=TUT.length;
+  el.innerHTML='<b>'+'★'.repeat(tStep)+'☆'.repeat(TUT.length-tStep)+'</b><span>'+(end?'Network builder badge earned! You made a tiny network.':(tStep+1)+'. '+TUT[tStep][0])+'</span><button>'+(end?'Finish':'Skip')+'</button>'}
+$('tut').addEventListener('click',function(e){if(e.target.tagName==='BUTTON'){tOn=false;try{sessionStorage.setItem('nb-tut','1')}catch(x){}tutUI()}});
+setInterval(function(){if(!tOn)return;var s=tStep;while(tStep<TUT.length&&TUT[tStep][1]())tStep++;if(s!==tStep)tutUI()},400);
+startEl.insertAdjacentHTML('afterbegin','<button id="tstart">'+ic('info',20)+'Tutorial</button>');
+$('tstart').addEventListener('click',function(){tOn=true;tStep=0;startEl.hidden=true;openWin('net');tutUI()});
+adminDesk();tutUI();fbInit();
+
+})();
+
+
+</script>
+</body>
+</html>

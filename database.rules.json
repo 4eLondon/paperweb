@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "online": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "inbox": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null"
+      }
+    },
+    "acks": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null"
+      }
+    },
+    "submissions": {
+      ".read": "auth != null",
+      "$subId": {
+        ".write": "auth != null"
+      }
+    },
+    "activity": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    }
+  }
+}
