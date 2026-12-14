@@ -557,6 +557,75 @@ html:root[data-theme=marigold]{--wall:url("data:image/svg+xml,%3Csvg%20xmlns%3D%
 .mrow{display:flex;gap:6px;margin-bottom:6px}#mubody .mrow button:first-child{flex:1;min-width:0;justify-content:flex-start;text-align:left;padding:4px 10px;overflow-wrap:anywhere}
 #madd{padding:0 14px}
 @media(max-width:640px){#taskbar{flex-wrap:wrap}#tasks{order:-1;flex:1 0 100%}#tasks:empty{display:none}#taskbar #mctl button{min-width:32px}#clock{display:none}#cstat{margin-left:auto}}
+#scroll{position:absolute;inset:0;overflow:auto}#world{position:relative;width:3200px;height:2200px;min-width:100%;min-height:100%}
+#nav{position:absolute;right:22px;bottom:22px;z-index:6;display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);font:700 14px 'JetBrains Mono',monospace;cursor:pointer}#nav[hidden],#fast[hidden],#tog[hidden]{display:none}#nav svg{width:26px;height:26px}
+#netbody .bar{grid-template-columns:repeat(12,minmax(0,1fr))}@container (max-width:640px){#netbody .bar{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.bar .btn.locked{opacity:.45}
+@media(min-width:641px) and (min-height:501px){#icons{overflow:visible}}
+#tog{min-height:44px;cursor:pointer;font:inherit;background:var(--face);color:var(--ink);border:2px solid var(--ink)}
+#fast{position:absolute;inset:0;z-index:40;overflow:auto;padding:12px;background:var(--paper);color:var(--ink)}#fast button{font:inherit;min-height:40px;background:var(--face);color:var(--ink);border:2px solid var(--ink);cursor:pointer;padding:4px 10px}
+.lans{display:flex;align-items:stretch;gap:0;overflow:auto;padding:8px 0}.lan{flex:none;width:210px;border:3px solid var(--ink);padding:8px;display:flex;flex-direction:column;gap:6px}.lan button.on{background:var(--on);color:var(--onink)}
+.conn{flex:none;width:130px;align-self:center;text-align:center;font-size:12px}.conn i{display:block;border-top:6px solid #22a24a;margin:4px 0}.conn.part i{border-color:#e0a100}.conn.block i{border-color:#d62828;border-top-style:double}.conn.none i{border-top:4px dashed #8b8f99}
+#desktop>#os{z-index:5000}#desktop>#props{z-index:4999}#desktop>#os,#desktop>#props{color:var(--ink);font-family:'JetBrains Mono',monospace;font-size:14px}
+#desktop:has(>#os:not([hidden]))>#props,#desktop:has(>#w-net[hidden])>#os,#desktop:has(>#w-net[hidden])>#props,#desktop:has(>#w-net.min)>#os,#desktop:has(>#w-net.min)>#props{display:none}
+@keyframes shake{20%,60%{translate:-6px 0}40%,80%{translate:6px 0}}.shake{animation:shake .4s}
+@keyframes cfade{60%{opacity:1}100%{opacity:0}}@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+
+/* ===== switches, badges, firewall and terminal visuals ===== */
+.sw{position:relative;cursor:pointer}
+.sw input{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;margin:0!important}
+.swt{box-sizing:border-box;width:44px;height:24px;flex:none;border:2px solid var(--ink,#333);background:#c9ced8;border-radius:min(var(--rad,8px),12px);position:relative;transition:background .15s}
+.swt::after{content:"";box-sizing:border-box;position:absolute;top:2px;left:2px;width:16px;height:16px;background:#fff;border:2px solid var(--ink,#333);border-radius:min(var(--rad,8px),8px);transition:left .15s}
+.sw input:checked+.swt{background:#2fb36a}
+.sw input:checked+.swt::after{left:22px}
+.sw input:focus-visible+.swt{outline:3px solid var(--a1,#2563eb);outline-offset:2px}
+.sw.big .swt{width:64px;height:32px}
+.sw.big .swt::after{width:22px;height:22px;top:3px;left:3px}
+.sw.big input:checked+.swt::after{left:33px}
+.sw.big .swt::before{content:"OFF";position:absolute;right:7px;top:50%;transform:translateY(-50%);font:700 11px/1 'JetBrains Mono',monospace;color:#3b4252}
+.sw.big input:checked+.swt::before{content:"ON";right:auto;left:9px;color:#fff}
+.pill{display:inline-block;font:700 11px/1 'JetBrains Mono',monospace;padding:3px 6px;border:2px solid #5b6270;background:#e3e6ec;color:#3b4252}
+.pill.on{background:#2fb36a;border-color:#0f5132;color:#fff}
+.fwhead{display:flex;align-items:center;gap:12px;padding:10px 12px;border:2px solid;border-radius:var(--rad,8px);margin-bottom:10px;flex-wrap:wrap}
+.fwhead.on{background:#e3f6ea;color:#0f3d24;border-color:#1f9d55}
+.fwhead.off{background:#ececf0;color:#3b4252;border-color:#8a91a0}
+.fws{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fws b{font-size:16px}
+.fws .m{color:inherit;opacity:.85}
+.fwbody.dim{opacity:.5;filter:grayscale(.7)}
+.ban{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:6px 0;border:2px solid #d62828;background:#fde8e8;color:#5c0d0d;border-radius:var(--rad,8px)}
+.ban .bip{text-decoration:line-through;font-family:'JetBrains Mono',monospace;font-size:15px}
+.ban .m{display:block;color:#7a2b2b}
+.ban button{margin-left:auto}
+.rl{display:inline-flex;align-items:center;gap:8px;padding:3px 10px;border:2px solid;border-radius:var(--rad,8px);font-family:'JetBrains Mono',monospace}
+.rl code{font:inherit;font-weight:700}
+.rl .rw{font-size:11px;font-weight:700}
+.rl.deny{background:#fde8e8;border-color:#d62828;color:#7a1414}
+.rl.allow{background:#e3f6ea;border-color:#1f9d55;color:#0f3d24}
+.tag{display:inline-flex;align-items:center;gap:4px;font:700 11px/1 'JetBrains Mono',monospace;padding:2px 6px;border:1px solid #d62828;background:#fff;color:#7a1414;vertical-align:middle}
+.tbl tr.blk td{background:#fde8e8;color:#7a1414}
+.tbl tr.blk td:first-child{box-shadow:inset 4px 0 0 #d62828}
+.fwdot{font:700 10px/1 'JetBrains Mono',monospace;font-style:normal;padding:2px 5px;margin-left:6px;border:1px solid;vertical-align:middle}
+.fwdot.on{background:#2fb36a;border-color:#0f5132;color:#fff}
+.fwdot.off{background:#d5d9e0;border-color:#5b6270;color:#3b4252}
+.term .tl{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 2px}
+.term .tl.pr{margin-top:6px}
+.tin .ps{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px 'JetBrains Mono',monospace}
+
+.pxk{fill:var(--ink,#1d1a2e)}
+.px{vertical-align:middle;flex:none}
+.pbadge{cursor:pointer}
+.pbadge:hover{filter:brightness(1.2)}
+.term,.tin{--tdim:color-mix(in srgb,var(--ink) 50%,var(--bg));--tname:color-mix(in srgb,#d98200 65%,var(--ink));--tok:color-mix(in srgb,#1f9d55 65%,var(--ink));--tbad:color-mix(in srgb,#d62828 70%,var(--ink));--twarn:color-mix(in srgb,#c28a00 65%,var(--ink));--tinfo:color-mix(in srgb,#2f6fe0 60%,var(--ink))}
+.term .tt,.tin .tt,.term .tc,.tin .tc,.term .hd{color:var(--tdim)}
+.term .tn,.tin .tn{color:var(--tname);font-weight:700}
+.term .tk,.term .hk,.term .tl.ok{color:var(--tok)}
+.term .tk,.term .hk{font-weight:700}
+.term .ta,.term .tl.info{color:var(--tinfo)}
+.term .tl.warn{color:var(--twarn)}
+.term .tl.bad{color:var(--tbad);border-left:3px solid var(--tbad);padding-left:6px;background:color-mix(in srgb,var(--tbad) 12%,transparent)}
+.dico{position:relative}
+.dico.nt::after{content:"";position:absolute;top:6px;right:8px;width:12px;height:12px;box-sizing:border-box;background:#d62828;border:2px solid var(--ink,#222)}
 </style>
 </head>
 <body>
@@ -565,15 +634,16 @@ html:root[data-theme=marigold]{--wall:url("data:image/svg+xml,%3Csvg%20xmlns%3D%
 <div class="bar" id="bar"></div>
 <div id="tut" hidden></div>
 <div id="wrap">
-  <svg id="cv"></svg>
-  <svg id="fx" aria-hidden="true"></svg>
+  <div id="scroll"><div id="world"><svg id="cv"></svg><svg id="fx" aria-hidden="true"></svg></div></div>
+  <button id="nav" type="button" hidden></button>
   <div id="chips"></div>
   <div id="hint">Pick a device above, then tap the canvas to place it.<br>Use Link to connect two devices.</div>
   <div id="chooser"><div>Link type</div><div class="row"><button data-k="wired">Wired</button><button data-k="wireless">Wireless</button><button data-k="x">Cancel</button></div></div>
 </div>
 <div id='os' hidden><div class='mon'><div class='tb'><span id='ostitle'></span><button id='osx' aria-label='Close screen'>✕</button></div><div class='desk' id='desk'></div><div class='task' id='task'></div></div></div>
 <div id='nfile' hidden><div class='nbox' role='dialog' aria-labelledby='nftitle'><div class='nbar'><b id='nftitle'></b><button id='nfx' aria-label='Close'>X</button></div><div class='nbody' id='nfbody'></div><div class='nbtn' id='nfbtn'></div></div></div>
-<div class="sub" id="props" hidden><div class="box"><div class="grab"><span id="pico"></span><b id="ptitle"></b><button class="x" id="px" aria-label="Close">X</button></div><div class="body"><span id="insp"><input id="nm" maxlength="20" aria-label="Name"><span id="cfg"></span></span><button class="danger" id="del">Delete</button><div id="info"></div></div></div></div>
+<div id="fast" hidden></div>
+<div class="sub" id="props" hidden><div class="box"><div class="grab"><span id="pico"></span><b id="ptitle"></b><button class="x" id="px" aria-label="Close">X</button></div><div class="body"><span id="insp"><input id="nm" maxlength="20" aria-label="Name"><span id="cfg"></span></span><button id="tog" type="button" hidden></button><button class="danger" id="del">Delete</button><div id="info"></div></div></div></div>
 <div class="foot">
   <span id="status">Select tool</span>
   <button id="spd" type="button" aria-label="Simulation speed"></button>
@@ -682,18 +752,43 @@ bar.appendChild(mkBtn('save','Save'));bar.appendChild(mkBtn('load','Load'));bar.
 bar.insertAdjacentHTML('beforeend','<div class="sp"></div>');
 bar.appendChild(mkBtn('clear','Clear','<path d="M10 14h28M18 14V8h12v6M14 14l2 28h16l2-28" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>'));
 function setTool(t){
+  if(t==='fast'){if(lockOf('fast'))popup('Locked',lockOf('fast'));else fastOpen();return}
+  if(t==='link'&&tool==='link'){linkMode=linkMode==='wired'?'wireless':'wired';linkIcon();sfx('tap')}
   if(t==='photo'){takePhoto();return}if(t==='save'){openSave();return}if(t==='load'){openLoad();return}
   if(t==='clear'){if(!nodes.length)return;if(!window.__confirmClear){window.__confirmClear=1;status.textContent='Tap Clear again to remove everything';setTimeout(function(){window.__confirmClear=0;updateStatus()},2500);return}
-    window.__confirmClear=0;sfx('crumple');nodes=[];links=[];sims=[];drops=[];fx.innerHTML='';sel=null;selType=null;linkFrom=null;closeChooser();render();return}
+    window.__confirmClear=0;stopPings();sfx('crumple');nodes=[];links=[];sims=[];drops=[];fx.innerHTML='';sel=null;selType=null;linkFrom=null;closeChooser();render();return}
   tool=t;sel=null;selType=null;linkFrom=null;closeChooser();render();
 }
 bar.addEventListener('click',function(e){var b=e.target.closest('.btn');if(b)setTool(b.dataset.tool)});
+TYPES.tap='Tap';
+var linkMode='wired';
+function linkIcon(){var w=linkMode==='wired',b=bar.querySelector('[data-tool=link]');b.innerHTML=ic(w?'cable':'wifi',28)+(w?'Wired':'Wi-Fi');b.setAttribute('aria-label',(w?'Wired':'Wi-Fi')+' link. Tap again to switch.')}
+linkIcon();
+[['remove','Remove','M10 10l28 28M38 10L10 38'],['fast','Fast ping','M28 4L10 28h12l-3 16 19-26H26z']].forEach(function(q){var b=document.createElement('button');b.className='btn';b.dataset.tool=q[0];b.innerHTML='<svg viewBox="0 0 48 48"><path d="'+q[2]+'" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/></svg>'+q[1];bar.insertBefore(b,bar.querySelector('[data-tool=clear]'))});
+var fsrc=null,fmsg='';
+function fastOpen(){sel=null;selType=null;linkFrom=null;closeChooser();render();fsrc=null;fmsg='';$('fast').hidden=false;fastUI()}
+function lanOf(id){return nodes.filter(function(n){return n.type!=='tap'&&(n.type==='router'?n.id===id:n.type==='switch'?(gatewayOf(n)||{}).id===id:n.gw===id)})}
+function lanLink(a,b){var cable=routerLinked(a.id,b.id),net=a.internet&&b.internet;if(!cable&&!net)return ['none','Disconnected'];
+  var t=0,x=0,ends=function(n){return n.type==='computer'||n.type==='phone'};lanOf(a.id).filter(ends).forEach(function(p){lanOf(b.id).filter(ends).forEach(function(q){t+=2;x+=(blocked(p,q)?1:0)+(blocked(q,p)?1:0)})});
+  var how=cable?'by cable':'over internet';return t&&x===t?['block','Blocked by firewalls']:x?['part','Connected '+how+', partly blocked']:['ok','Connected '+how]}
+function fastUI(){var rs=nodes.filter(function(n){return n.type==='router'}),loose=nodes.filter(function(n){return n.type!=='router'&&n.type!=='tap'&&(n.type==='switch'?!gatewayOf(n):n.gw===null)});
+  var row=function(n){return '<button data-f="'+n.id+'"'+(fsrc===n.id?' class="on"':'')+(n.type==='switch'?' disabled':'')+'>'+esc(n.name)+'<br><small>'+esc(n.type==='switch'?'switch':n.addr||'no IP')+'</small></button>'};
+  var con=function(a,b){var c=lanLink(a,b);return '<div class="conn '+c[0]+'"><i></i>'+c[1]+'</div>'};
+  var h='<button data-f="x">Close</button> <b>Fast ping</b><p>'+esc(fmsg||(fsrc?'Now tap the device to ping.':'Tap the sender, then the target.'))+'</p><div class="lans">'+rs.map(function(r,i){return (i?con(rs[i-1],r):'')+'<div class="lan"><b>'+esc(r.name)+' LAN</b><small>'+esc(r.prefix)+'.x · internet '+(r.internet?'on':'off')+'</small>'+lanOf(r.id).map(row).join('')+'</div>'}).join('')+'</div>';
+  rs.forEach(function(a,i){rs.slice(i+2).forEach(function(b){h+='<p>'+esc(a.name+' and '+b.name)+': '+lanLink(a,b)[1]+'</p>'})});
+  if(loose.length)h+='<div class="lan"><b>Not on any LAN</b>'+loose.map(row).join('')+'</div>';
+  $('fast').innerHTML=rs.length||loose.length?h:h+'<p>Place a router and some devices first.</p>'}
+$('fast').addEventListener('click',function(e){var b=e.target.closest('[data-f]');if(!b)return;if(b.dataset.f==='x'){$('fast').hidden=true;return}
+  var n=node(+b.dataset.f);if(fsrc===null){fsrc=n.id;fmsg=''}else{var a=node(fsrc);fsrc=null;var p=a.addr&&n.addr&&(a===n?{ids:[a.id]}:route(a,n)),why=!p?(whyNot(a,n)||'no address'):a!==n&&blocked(a,n)?'blocked by firewall':'';
+    logAdd('ping',p?p.ids.map(node):[a,n],why?'Failed':'Delivered',why);logUI();shake();if(!why&&a!==n)hit(n,a,Date.now());sfx(why?'fail':'deliver');fmsg=a.name+' → '+n.name+': '+(why?'failed, '+why:'reply received')}
+  fastUI()});
 function updateStatus(){
-  var m={select:'Drag devices to move them. Tap a device or link to select it.',link:linkFrom?'Now tap the second device.':'Tap the first device to link.'};
+  var m={remove:'Quick remove: tap a device or cable to delete it. Tap Select to stop.',select:'Drag devices to move them. Tap a device or link to select it.',link:(linkMode==='wired'?'Wired':'Wi-Fi')+(linkFrom?': now tap the other end. Esc cancels.':': tap the first end. Tap Link again to switch.')};
   status.textContent=flash||m[tool]||('Tap the canvas to place a '+TYPES[tool].toLowerCase()+'.');
 }
 function node(id){for(var i=0;i<nodes.length;i++)if(nodes[i].id===id)return nodes[i]}
 function opts(a,b){
+  if(a.type==='tap'||b.type==='tap')return a.type==='phone'||b.type==='phone'?[]:['wired'];
   if(a.type==='switch'||b.type==='switch')return ['wired'];
   if(a.type==='phone'||b.type==='phone')return ['wireless'];
   return ['wired','wireless'];
@@ -711,31 +806,105 @@ var cfg=document.getElementById('cfg'),info=document.getElementById('info'),cfgK
 var flash='',osId=null,app=null,btab='net',osAt=0,os=document.getElementById('os'),desk=document.getElementById('desk'),task=document.getElementById('task');
 function flashMsg(t){flash=t;setTimeout(function(){flash='';updateStatus()},3000)}
 function portsOf(n){return n.type==='router'?2:n.type==='switch'?6:99}
-function portsUsed(n){return links.filter(function(l){return l.kind==='wired'&&(l.a===n.id||l.b===n.id)}).length}
+function portsUsed(n){return links.filter(function(l){return l.kind==='wired'&&!l.off&&(l.a===n.id||l.b===n.id)}).length}
 function gwOf(x){return x.type==='router'?x.id:x.gw}
 function vis(x){return !(x.fw&&x.fw.hidden)}
-function byTarget(q){q=q.trim().toLowerCase();for(var i=0;i<nodes.length;i++){var x=nodes[i];if(x.type!=='switch'&&((x.addr&&x.addr===q)||x.name.toLowerCase()===q))return x}return null}
-function routerLinked(a,b){var seen={},q=[a];seen[a]=1;while(q.length){var c=q.shift();if(c===b)return true;links.forEach(function(l){var o=l.a===c?l.b:(l.b===c?l.a:null);if(o===null||seen[o])return;var m=node(o);if(m&&(m.type==='router'||m.type==='switch')){seen[o]=1;q.push(o)}})}return false}
-function l2(a,b){var seen={},q=[a.id];seen[a.id]=1;while(q.length){var c=q.shift();for(var i=0;i<links.length;i++){var l=links[i],o=l.a===c?l.b:(l.b===c?l.a:null);if(o===null||seen[o])continue;seen[o]=1;if(o===b.id)return true;var m=node(o);if(m&&m.type==='switch')q.push(o)}}return false}
-function reach(a,b){var ga=gwOf(a),gb=gwOf(b);if(l2(a,b))return 1;if(ga===null||gb===null)return 0;if(ga===gb)return 1;if(routerLinked(ga,gb))return 2;if(node(ga).internet&&node(gb).internet)return 3;return 0}
+function byTarget(q){q=q.trim().toLowerCase();for(var i=0;i<nodes.length;i++){var x=nodes[i];if(x.type!=='switch'&&x.type!=='tap'&&((x.addr&&x.addr===q)||x.name.toLowerCase()===q))return x}return null}
+function routerLinked(a,b){var seen={},q=[a];seen[a]=1;while(q.length){var c=q.shift();if(c===b)return true;links.forEach(function(l){var o=l.off?null:l.a===c?l.b:(l.b===c?l.a:null);if(o===null||seen[o])return;var m=node(o);if(m&&(m.type==='router'||m.type==='switch'||m.type==='tap'||m.ring)){seen[o]=1;q.push(o)}})}return false}
+function l2(a,b){var seen={},q=[a.id];seen[a.id]=1;while(q.length){var c=q.shift();for(var i=0;i<links.length;i++){var l=links[i],o=l.off?null:l.a===c?l.b:(l.b===c?l.a:null);if(o===null||seen[o])continue;seen[o]=1;if(o===b.id)return true;var m=node(o);if(m&&(m.type==='switch'||m.type==='tap'||m.ring))q.push(o)}}return false}
+function netOf(x){return (x.addr||'').split('.').slice(0,3).join('.')}
+function macOf(n){return '02:50:57:00:00:'+('0'+n.id.toString(16)).slice(-2)}
+function sameLan(a,b){return l2(a,b)||(gwOf(a)!==null&&gwOf(a)===gwOf(b))}
+function whyNot(a,b){if(a===b)return '';if(!a.addr||!b.addr)return 'A device has no IP address.';
+  var ga=gwOf(a),gb=gwOf(b),lan=sameLan(a,b),same=netOf(a)===netOf(b);
+  if(lan&&same)return '';
+  if(same){var mid=(walk(a.id,b.id,['switch','tap','router','computer','phone'])||[]).slice(1,-1).map(node).filter(function(x){return x.type==='computer'||x.type==='phone'})[0];
+    return mid?mid.name+' does not pass traffic on. Turn on “Pass traffic on” for it, close the loop into a ring, or use a switch.':'No path to it on this network.'}
+  if(ga===null||gb===null)return 'Different networks ('+netOf(a)+'.x and '+netOf(b)+'.x). A router is needed between them.';
+  var bad=netOf(a)!==node(ga).prefix?a:netOf(b)!==node(gb).prefix?b:null;if(bad)return bad.name+' has an address outside its router’s network.';
+  if(ga!==gb&&(routerLinked(ga,gb)||(node(ga).internet&&node(gb).internet)))return '';
+  return 'The routers have no route to each other.'}
+function reach(a,b){if(whyNot(a,b))return 0;if(a===b||(sameLan(a,b)&&netOf(a)===netOf(b)))return 1;return routerLinked(gwOf(a),gwOf(b))?2:3}
 var LAT=[0,1,4,28];
 function parseRule(r){var p=r.split('.'),last=p.pop(),q=last.split('-');if(p.length!==0&&(p.length!==3||!okPrefix(p.join('.'))))return null;if(q.length>2||!q.every(function(s){return okOct(s)}))return null;var a=+q[0],b=q.length>1?+q[1]:a;if(a>b){var t=a;a=b;b=t}return {pre:p.join('.'),a:a,b:b}}
 function validRule(r){var m=parseRule(r);if(!m)return 'Use a host number (5), a range (2-10) or a full address (192.168.1.2-10).';if(m.a<2)return 'Host 1 is the router and can’t be blocked.';if(m.b>254)return 'Hosts only go up to 254.';return ''}
 function ruleMatch(rules,src,dst){var p=(src.addr||'').split('.');if(p.length!==4)return false;var last=+p[3],pre=p.slice(0,3).join('.'),dpre=dst.addr?dst.addr.split('.').slice(0,3).join('.'):'';return rules.some(function(r){var m=parseRule(r);return !!m&&(m.pre||dpre)===pre&&last>=m.a&&last<=m.b})}
-function blocked(src,dst){var f=dst.fw;if(!f||(dst.type!=='computer'&&dst.type!=='phone')||src.type==='router')return false;var m=ruleMatch(f.rules,src,dst);return f.mode==='white'?!m:m}
-function doPing(src,q){if(!src.addr)return {lines:['This device has no IP address.']};var t=byTarget(q);if(!t){logAdd('ping',[src],'Failed','Could not find host '+q);return {lines:['Ping request could not find host '+q+'.']}}var o=['Pinging '+t.name+(t.addr?' ['+t.addr+']':'')];
+function fwOn(f){return !!f&&(f.on===undefined?(f.rules.length>0||!!(f.ban&&f.ban.length)):!!f.on)}
+function blocked(src,dst){var f=dst.fw;if(!fwOn(f))return false;if(f.ban&&f.ban.indexOf(src.addr)>=0)return true;if(!f||(dst.type!=='computer'&&dst.type!=='phone')||src.type==='router')return false;var m=ruleMatch(f.rules,src,dst);return f.mode==='white'?!m:m}
+var loops=[],quiet=false;
+/* New computers and phones start with Pass traffic on set to this. Change to true to spawn them all ON. */
+var DEFAULT_PASS=false;
+function shake(){var e=$('w-log').hidden?$('icons').querySelector('[data-open=log]'):$('w-log');if(!e)return;e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')}
+function fade(id){var mine=sims.filter(function(s){return s.from===id||s.to===id});if(!mine.length||mine.some(function(s){return s.state==='fly'}))return '';return ' style="animation:cfade 2s forwards;animation-delay:-'+(Date.now()-mine[mine.length-1].at)+'ms"'}
+function hit(dst,src,t){var f=dst.fw;if(!fwOn(f)||!src.addr)return;f.hits=f.hits||{};var a=(f.hits[src.addr]||[]).filter(function(x){return Math.abs(t-x)<30000});a.push(t);f.hits[src.addr]=a;
+  f.ban=f.ban||[];if(a.length>=5&&f.ban.indexOf(src.addr)<0){f.ban.push(src.addr);flashMsg(dst.name+' blocked '+src.addr+' after 5 pings. Unblock it in its Firewall.')}}
+function targets(src,q){var m=/^(?:(\d+\.\d+\.\d+)\.)?(\d+)\s*-\s*(\d+)$/.exec(q),all=q.toLowerCase()==='all';
+  if(!all&&!m)return q.indexOf(',')<0?null:q.split(',').map(byTarget).filter(Boolean);
+  return nodes.filter(function(x){if(x===src||!x.addr||x.type==='switch'||x.type==='tap'||!vis(x))return false;if(all)return !!reach(src,x);var last=+x.addr.split('.')[3];return netOf(x)===(m[1]||netOf(src))&&last>=+m[2]&&last<=+m[3]})}
+function pingRound(src,q){var l=targets(src,q);if(!l)return pingOne(src,q);if(!l.length)return {lines:['No devices match '+q+'.']};
+  var o=[],sent=false;l.forEach(function(t){var r=pingOne(src,t.addr||t.name);o=o.concat(r.lines);sent=sent||!!r.sent});return {lines:o,sent:sent}}
+
+/* ===== status icons, canvas badges, terminal styling ===== */
+var PXC={g:'#2fb36a',w:'#fff',b:'#2f6fe0',r:'#d62828',y:'#c9ced8'};
+function pxRects(rows){var o='';rows.forEach(function(r,y){for(var x=0;x<r.length;x++){var c=r.charAt(x);if(c==='.')continue;o+='<rect x="'+x+'" y="'+y+'" width="1.02" height="1.02"'+(c==='#'?' class="pxk"':' fill="'+PXC[c]+'"')+'/>'}});return o}
+function pxSvg(rows,sc,cls){return '<svg class="px'+(cls?' '+cls:'')+'" viewBox="0 0 '+rows[0].length+' '+rows.length+'" width="'+rows[0].length*sc+'" height="'+rows.length*sc+'" shape-rendering="crispEdges" aria-hidden="true">'+pxRects(rows)+'</svg>'}
+function scl(px){return px>=24?3:px>=14?2:1.5}
+var PASS_ON=['.######.','#gggggg#','#gggwgg#','#wwwwwg#','#gggwgg#','#gggggg#','.######.'];
+var BLOCK_PX=['.rrrrr.','rwwwwrr','rwwwrwr','rwwrwwr','rwrwwwr','rrwwwwr','.rrrrr.'];
+var ALLOW_PX=['.ggggg.','gwwwwwg','gwwwwgg'.replace('gwwwwgg','gwwwgwg'),'ggwgwwg','gwgwwwg','gwwwwwg','.ggggg.'];
+function shieldRows(c,chk){var r=['########','#cccccc#','#cccccc#','#cccccc#','.#cccc#.','.#cccc#.','..#cc#..','...##...'];if(chk){r[2]='#ccccwc#';r[3]='#cwcwcc#';r[4]='.#cwcc#.'}return r.map(function(x){return x.replace(/c/g,c)})}
+function passIcon(on,px){return on?pxSvg(PASS_ON,2,'pico'):''}
+function blockIcon(px){return pxSvg(BLOCK_PX,scl(px))}
+function allowIcon(px){return pxSvg(ALLOW_PX,scl(px))}
+function fwShield(on,px){return pxSvg(shieldRows(on?'g':'y',on),px>=24?3:2)}
+function blkTag(){return '<span class="tag">'+blockIcon(12)+'Blocked</span>'}
+function fwDot(n,k){return k==='firewall'?'<i class="fwdot '+(fwOn(n.fw)?'on':'off')+'">'+(fwOn(n.fw)?'ON':'OFF')+'</i>':''}
+function badges(n){
+  if(n.type!=='computer'&&n.type!=='phone')return '';
+  var o='';
+  if(n.ring)o+='<g class="pbadge" data-pass="'+n.id+'" transform="translate(9 -32)"><title>Passes traffic on. Tap to turn off.</title><rect x="-2" y="-2" width="20" height="18" fill="transparent"/><g transform="scale(2)">'+pxRects(PASS_ON)+'</g></g>';
+  var f=n.fw;
+  if(fwOn(f)){var nb=(f.ban||[]).length;
+    o+='<g transform="translate(-25 -34)" pointer-events="none"><title>Firewall on'+(nb?', '+nb+' blocked':'')+'</title><g transform="scale(2)">'+pxRects(shieldRows(nb?'r':'b',!nb))+'</g>'+(nb?'<text x="8" y="11" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" style="stroke:none;paint-order:normal">'+nb+'</text>':'')+'</g>'}
+  return o}
+function hms(d){d=d||new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)}
+function ps1(n){return '['+hms()+'] '+n.name+': '}
+function psHTML(n){return '<span class="tt">['+hms()+']</span> <span class="tn">'+esc(n.name)+'</span><span class="tc">:</span>'}
+function termLine(l){
+  var m=/^\[(\d\d:\d\d:\d\d)\] (.+?): (.*)$/.exec(l);
+  if(m){var w=m[3].split(' '),c=w.shift();return '<div class="tl pr"><span class="tt">['+m[1]+']</span> <span class="tn">'+esc(m[2])+'</span><span class="tc">:</span> <span class="tk">'+esc(c)+'</span>'+(w.length?' <span class="ta">'+esc(w.join(' '))+'</span>':'')+'</div>'}
+  var k='',h=esc(l),x;
+  if(/^Reply from|Delivered|time=/.test(l))k='ok';
+  else if(/timed out|unreachable|blocked|failed|could not find|unknown command|no IP|No path|does not pass|Different networks|outside its router/i.test(l))k='bad';
+  else if(/^(Pinging|ARP|Packet on its way|Looping|Simple terminal)/.test(l))k='info';
+  else if(/in flight|is full|ARP table is empty|No devices|No other|^Usage/i.test(l))k='warn';
+  else if((x=/^(ping -t X) (.*)$/.exec(l))||(x=/^(help|ips|ping X|ipconfig|arp|clear)\s+(.*)$/.exec(l)))h='<span class="hk">'+esc(x[1])+'</span> <span class="hd">'+esc(x[2])+'</span>';
+  else if((x=/^(IP address|Mask|Gateway)(\s*): (.*)$/.exec(l)))h='<span class="hd">'+esc(x[1]+x[2])+':</span> <span class="ta">'+esc(x[3])+'</span>';
+  else if((x=/^(\d+\.\d+\.\d+\.\d+)(\s+)(.*)$/.exec(l)))h='<span class="ta">'+esc(x[1])+'</span>'+esc(x[2]+x[3]);
+  return '<div class="tl'+(k?' '+k:'')+'">'+h+'</div>'}
+setInterval(function(){var e=$('tps'),n=node(osId);if(e&&n)e.innerHTML=psHTML(n)},1000);
+function stopPings(){loops.forEach(clearInterval);loops=[];chips()}
+function doPing(src,q){var m=/^-t\s+(.+)$/i.exec(q.trim());if(!m)return pingRound(src,q.trim());
+  var id=src.id,to=m[1],r=pingRound(src,to);
+  loops.push(setInterval(function(){var n=node(id);if(!n)return stopPings();if(sims.filter(function(s){return s.from===id&&s.state==='fly'}).length>=12)return;quiet=true;pingRound(n,to);quiet=false;n.term=n.term.slice(-100)},3000));chips();
+  return {lines:['Looping ping to '+to+'. Type stop to end.'].concat(r.lines),sent:r.sent}}
+function pingOne(src,q){if(!src.addr)return {lines:['This device has no IP address.']};var t=byTarget(q);if(!t){logAdd('ping',[src],'Failed','Could not find host '+q);return {lines:['Ping request could not find host '+q+'.']}}var o=['Pinging '+t.name+(t.addr?' ['+t.addr+']':'')];
   if(t===src){logAdd('ping',[src],'Delivered');o.push('Reply from '+t.addr+': time=0ms');return {lines:o}}
-  if(!t.addr||!reach(src,t)){o.push('Sending packet...');if(!send(src,t,'ping',null,true)){o.push('All four colours are in flight.');return {lines:o}}return {lines:o,sent:true}}
+  var why=whyNot(src,t);if(why){logAdd('ping',[src,t],'Failed',why);logUI();shake();sfx('fail');flashMsg(why);o.push('Destination host unreachable.',why);return {lines:o}}
+  var hop=sameLan(src,t)&&netOf(src)===netOf(t)?t:node(gwOf(src));src.arp=src.arp||{};
+  if(!src.arp[hop.id]){o.push('ARP broadcast: who has '+hop.addr+'?','ARP reply: '+hop.addr+' is at '+macOf(hop));src.arp[hop.id]=1;(hop.arp=hop.arp||{})[src.id]=1}
   if(!send(src,t,'ping')){o.push('All four colours are in flight. Wait for one to arrive.');return {lines:o}}
   o.push('Packet on its way...');return {lines:o,sent:true}}
 function runCmd(n,raw){var a=raw.trim().split(' ').filter(Boolean),c=(a[0]||'').toLowerCase(),arg=a.slice(1).join(' '),o=[],g=n.gw!==null?node(n.gw):null;
   if(c==='clear'){n.term=[];return}
-  if(c==='help')o=['help      list commands','ips       list devices you can reach','ping X    ping an IP address or device name','ipconfig  show this device’s network settings','clear     clear the screen'];
-  else if(c==='ips'){var l=nodes.filter(function(x){return x!==n&&x.type!=='switch'&&vis(x)&&x.addr&&(reach(n,x)===1||reach(n,x)===2)});o=l.length?l.map(function(x){return x.addr+'  '+x.name+' ('+TYPES[x.type].toLowerCase()+')'}):['No other devices reachable.']}
-  else if(c==='ping')o=arg?doPing(n,arg).lines:['Usage: ping <ip or name>'];
+  if(c==='help')o=['help      list commands','ips       list devices you can reach','ping X    ping a name, IP, all, 2-10 or a,b,c','ping -t X keep pinging X (stop to end)','ipconfig  show this device’s network settings','arp       show learned MAC addresses','clear     clear the screen'];
+  else if(c==='ips'){var l=nodes.filter(function(x){return x!==n&&x.type!=='switch'&&x.type!=='tap'&&vis(x)&&x.addr&&(reach(n,x)===1||reach(n,x)===2)});o=l.length?l.map(function(x){return x.addr+'  '+x.name+' ('+TYPES[x.type].toLowerCase()+')'}):['No other devices reachable.']}
+  else if(c==='arp'){o=Object.keys(n.arp||{}).map(function(k){var x=node(+k);return x?x.addr+'  '+macOf(x):''}).filter(Boolean);if(!o.length)o=['ARP table is empty. Ping something first.']}
+  else if(c==='stop'){stopPings();o=['Looping pings stopped.']}
+  else if(c==='ping')o=arg?doPing(n,arg).lines:['Usage: ping [-t] <ip, name, all or range>'];
   else if(c==='ipconfig')o=['IP address : '+(n.addr||'none'),'Mask       : 255.255.255.0','Gateway    : '+(g?g.addr:'none')];
   else if(c)o=['Unknown command: '+c+' (type help)'];
-  n.term=n.term.concat(['> '+raw],o);
+  n.term=n.term.concat([ps1(n)+raw],o);
 }
 var PHONE=['netinfo','firewall','settings','email','files'],PC=['terminal','firewall','settings','browser','files'],MAX=5,mailId=1,logs=[];
 function appsOf(n){return n.type==='phone'?PHONE:PC}
@@ -743,11 +912,13 @@ var APPS={netinfo:['','Net info'],email:['','Email'],terminal:['>_','Terminal'],
 function devRow(d){return `<div class='r'><input data-f='dname' data-id='${d.id}' value='${esc(d.name)}' aria-label='Name'><select data-f='dmode' data-id='${d.id}'><option value='auto'${d.mode==='auto'?' selected':''}>Auto (DHCP)</option><option value='manual'${d.mode==='manual'?' selected':''}>Manual</option></select>${d.mode==='manual'?`<input data-f='dip' data-id='${d.id}' value='${esc(d.ip)}' placeholder='IP address' aria-label='IP address'>`:''}<span class='m'>${esc(d.addr||'no IP')}${vis(d)?'':' (hidden)'}${d.warn?' ⚠ '+esc(d.warn):''}</span></div>`}
 function appHTML(n){
   var g=n.gw!==null?node(n.gw):null;
-  if(app==='terminal'){if(!n.term.length)n.term=['Simple terminal. Type help for commands.'];return `<div class='term' id='tout'>${n.term.map(function(l){return '<div>'+esc(l)+'</div>'}).join('')}</div><div id='sug'></div><div class='tin'><span>${esc(n.name)}&gt;</span><input id='tcmd' autocomplete='off' autocapitalize='off' spellcheck='false' aria-label='Command'></div>`}
+  if(app==='terminal'){if(!n.term.length)n.term=['Simple terminal. Type help for commands.'];return `<div class='term' id='tout'>${n.term.map(termLine).join('')}</div><div id='sug'></div><div class='tin'><span class='ps' id='tps'>${psHTML(n)}</span><input id='tcmd' autocomplete='off' autocapitalize='off' spellcheck='false' aria-label='Command'></div>`}
   if(app==='files'){var picked=n.inbox.filter(function(m){return n.ui.sel[m.mid]}).length;
     return `<h4>Saved emails (${n.inbox.length}/${MAX})</h4>${n.inbox.map(function(m){return `<div class='file'><input type='checkbox' data-mi='${m.mid}' aria-label='Select ${esc(m.sub)}'${n.ui.sel[m.mid]?' checked':''}><details class='mail'><summary>${sp('file',20)} <b>${esc(m.sub)}.eml</b> from ${esc(m.from)}</summary><pre>${esc(m.body)}</pre></details></div>`}).join('')||"<div class='m'>No saved emails yet.</div>"}<div class='r'><button data-act='fdel'${picked?'':' disabled'}>${ic('trash')}Delete selected (${picked})</button></div>`}
-  if(app==='firewall'){var f=n.fw,pre=n.addr?n.addr.split('.').slice(0,3).join('.'):'x.x.x';
-    return `<div class='r'><b>Mode</b><select data-f='fmode'><option value='black'${f.mode==='black'?' selected':''}>Blacklist: block listed</option><option value='white'${f.mode==='white'?' selected':''}>Whitelist: allow only listed</option></select></div><p class='m'>Controls who can ping or mail this device. Enter a host number (5), a range (2-10) for ${pre}.x, or a full address or range like 192.67.100.2-10 for another network. Host 1 is the router and can’t be blocked.</p><div class='r'><input id='fnew' placeholder='e.g. 2-10'><button data-act='fadd'>${ic('plus')}Add rule</button></div><div class='m' id='fmsg'></div>${f.rules.length?f.rules.map(function(r,i){return `<div class='r'><code>${esc(r)}</code><button data-act='frm' data-i='${i}'>${ic('trash')}Remove</button></div>`}).join(''):`<div class='m'>No rules yet.</div>`}<label class='r'><input type='checkbox' data-f='fhide'${f.hidden?' checked':''}> Hide this device from menus on other devices (browser, ips)</label>`}
+  if(app==='firewall'){var f=n.fw,pre=n.addr?n.addr.split('.').slice(0,3).join('.'):'x.x.x',on=fwOn(f),bans=f.ban||[],deny=f.mode!=='white';
+    return `<div class='fwhead ${on?'on':'off'}'><label class='sw big'><input type='checkbox' data-f='fon'${on?' checked':''} aria-label='Firewall on or off'><span class='swt'></span></label>${fwShield(on,30)}<div class='fws'><b>Firewall ${on?'ON':'OFF'}</b><span class='m'>${on?'Blocking traffic by the settings below.':'Nothing is blocked. Your rules are saved but not used.'}</span></div></div><div class='fwbody${on?'':' dim'}'>`+
+    (bans.length?`<h4>${blockIcon(18)}Blocked addresses (${bans.length})</h4>`:'')+bans.map(function(a){return `<div class='ban'>${blockIcon(22)}<div><b class='bip'>${esc(a)}</b><span class='m'>Blocked after 5 pings</span></div><button data-unban='${esc(a)}'>Unblock</button></div>`}).join('')+
+    `<div class='r'><b>Mode</b><select data-f='fmode'><option value='black'${f.mode==='black'?' selected':''}>Blacklist: block listed</option><option value='white'${f.mode==='white'?' selected':''}>Whitelist: allow only listed</option></select></div><p class='m'>Controls who can ping or mail this device. Enter a host number (5), a range (2-10) for ${pre}.x, or a full address or range like 192.67.100.2-10 for another network. Host 1 is the router and can’t be blocked.</p><div class='r'><input id='fnew' placeholder='e.g. 2-10'><button data-act='fadd'>${ic('plus')}Add rule</button></div><div class='m' id='fmsg'></div>${f.rules.length?f.rules.map(function(r,i){return `<div class='r'><span class='rl ${deny?'deny':'allow'}'>${deny?blockIcon(16):allowIcon(16)}<code>${esc(r)}</code><span class='rw'>${deny?'blocked':'allowed'}</span></span><button data-act='frm' data-i='${i}'>${ic('trash')}Remove</button></div>`}).join(''):`<div class='m'>No rules yet.</div>`}<label class='r'><input type='checkbox' data-f='fhide'${f.hidden?' checked':''}> Hide this device from menus on other devices (browser, ips)</label></div>`}
   if(app==='settings'){var h=`<h4>${ic('pc')}This device</h4>${devRow(n)}<h4>${ic('globe')}Network</h4>`;
     if(!g)return h+`<div class='m'>Not connected to a router.</div>`;
     h+=`<div class='grid'><label>Router name<input data-f='rname' data-id='${g.id}' value='${esc(g.name)}'></label><label>Network (x.x.x)<input data-f='rpre' data-id='${g.id}' value='${esc(g.prefix)}'></label><label>DHCP start<input type='number' data-f='rs' data-id='${g.id}' value='${g.ds}'></label><label>DHCP end<input type='number' data-f='re' data-id='${g.id}' value='${g.de}'></label><label>Max devices<input type='number' data-f='rmax' data-id='${g.id}' value='${g.max}'></label><label><span>Internet</span><span><input type='checkbox' data-f='rnet' data-id='${g.id}'${g.internet?' checked':''}> Connected</span></label></div><h4>Devices on ${esc(g.name)} (${g.count}/${g.max})</h4>`;
@@ -757,16 +928,16 @@ function appHTML(n){
   var tabs=n.type==='phone'?'':`<div class='r'><button data-act='tab' data-t='net'${btab==='net'?' class="on"':''}>Network info</button><button data-act='tab' data-t='mail'${btab==='mail'?' class="on"':''}>Mail (${n.inbox.length})</button></div>`;
   if(btab==='mail'){var inbox=n.inbox.length?n.inbox.slice().reverse().map(function(m){return `<details class='mail'><summary>${ic('mail')} <b>${esc(m.sub)}</b> from ${esc(m.from)}</summary><pre>${esc(m.body)}</pre></details>`}).join(''):`<div class='m'>Inbox is empty.</div>`;
     return `${tabs}<h4>${ic('mail')}Inbox</h4>${inbox}<h4>${ic('send')}New message</h4><div class='col'><input id='mto' placeholder='To: IP address or device name'><input id='msub' placeholder='Subject'><textarea id='mbody' rows='4' placeholder='Message'></textarea><div class='r'><button data-act='send'>${ic('send')}Send</button><span id='mstat' class='m'>${esc(n.mstat||'')}</span></div></div>`}
-  var list=nodes.filter(function(x){return x!==n&&x.type!=='switch'&&vis(x)&&x.addr&&(reach(n,x)===1||reach(n,x)===2)});
-  return `${tabs}<table class='tbl'><tr><th>${ic('tag')} IP address</th><td>${esc(n.addr||'none')}</td></tr><tr><th>${ic('lock')} Mask</th><td>255.255.255.0</td></tr><tr><th>${ic('door')} Gateway</th><td>${g?esc(g.addr)+' ('+esc(g.name)+')':'none'}</td></tr><tr><th>${ic('globe')} Network</th><td>${g?esc(g.prefix)+'.x':'-'}</td></tr><tr><th>${ic('wifi')} Internet</th><td>${g&&g.internet?'Online':'Offline'}</td></tr></table><h4>${ic('eye')}Visible devices</h4>${list.length?`<table class='tbl'>${list.map(function(x){return `<tr><td>${esc(x.name)}</td><td>${TYPES[x.type]}</td><td>${esc(x.addr)}</td><td><button class='pb1' data-act='ping' data-q='${esc(x.addr)}'>Ping</button></td></tr>`}).join('')}</table>`:`<div class='m'>No other visible devices.</div>`}<h4>${ic('send')}Send a ping</h4><div class='r'><input id='pto' placeholder='IP address or name' aria-label='Ping target'><button data-act='ping'>${ic('send')}Ping</button></div><div class='m' id='pstat'></div><p class='m'>Devices on other networks can be reached through mail when the internet is on, if you know their IP or name.</p>`;
+  var list=nodes.filter(function(x){return x!==n&&x.type!=='switch'&&x.type!=='tap'&&vis(x)&&x.addr&&(reach(n,x)===1||reach(n,x)===2)});
+  return `${tabs}<table class='tbl'><tr><th>${ic('tag')} IP address</th><td>${esc(n.addr||'none')}</td></tr><tr><th>${ic('lock')} Mask</th><td>255.255.255.0</td></tr><tr><th>${ic('door')} Gateway</th><td>${g?esc(g.addr)+' ('+esc(g.name)+')':'none'}</td></tr><tr><th>${ic('globe')} Network</th><td>${g?esc(g.prefix)+'.x':'-'}</td></tr><tr><th>${ic('wifi')} Internet</th><td>${g&&g.internet?'Online':'Offline'}</td></tr></table><h4>${ic('eye')}Visible devices</h4>${list.length?`<table class='tbl'>${list.map(function(x){return `<tr${blocked(x,n)?" class='blk'":''}><td>${esc(x.name)}${blocked(x,n)?' '+blkTag():''}</td><td>${TYPES[x.type]}</td><td>${esc(x.addr)}</td><td><button class='pb1' data-act='ping' data-q='${esc(x.addr)}'>Ping</button></td></tr>`}).join('')}</table>`:`<div class='m'>No other visible devices.</div>`}<h4>${ic('send')}Send a ping</h4><div class='r'><input id='pto' placeholder='Name, IP, all or 2-10' aria-label='Ping target'><button data-act='ping'>${ic('send')}Ping</button><button data-act='ping' data-loop='1'>Loop</button><button data-act='ping' data-q='all'>Ping all</button></div><div class='m' id='pstat'></div><p class='m'>Devices on other networks can be reached through mail when the internet is on, if you know their IP or name.</p>`;
 }
 function renderOS(){
   var n=node(osId);if(!n){closeOS();return}
   var got=pendingFor(n.id);os.dataset.got=got?1:'';task.hidden=!!got;if(got){showGot(n,got);return}
   document.getElementById('ostitle').textContent=n.name+' — '+(n.addr||'no IP');
   if(app)document.getElementById('ostitle').textContent=n.name+' › '+APPS[app][1];
-  desk.innerHTML=!app?appsOf(n).map(function(k){return `<button class='ico' data-act='app' data-app='${k}'><span>${APPS[k][0]}</span>${APPS[k][1]}</button>`}).join(''):`<div class='wb${app==='terminal'?' tw':''}'>${appHTML(n)}</div>`;
-  task.innerHTML=`<button data-act='home'${!app?" class='on'":''}><svg viewBox="0 0 48 48"><path d="M6 24L24 8l18 16M12 22v18h24V22" fill="none" stroke="currentColor" stroke-width="4"/></svg>Home</button>`+appsOf(n).map(function(k){return `<button data-act='app' data-app='${k}'${app===k?" class='on'":''}>${APPS[k][0]}${APPS[k][1]}</button>`}).join('');
+  desk.innerHTML=!app?appsOf(n).map(function(k){return `<button class='ico' data-act='app' data-app='${k}'><span>${APPS[k][0]}</span>${APPS[k][1]}${fwDot(n,k)}</button>`}).join(''):`<div class='wb${app==='terminal'?' tw':''}'>${appHTML(n)}</div>`;
+  task.innerHTML=`<button data-act='home'${!app?" class='on'":''}><svg viewBox="0 0 48 48"><path d="M6 24L24 8l18 16M12 22v18h24V22" fill="none" stroke="currentColor" stroke-width="4"/></svg>Home</button>`+appsOf(n).map(function(k){return `<button data-act='app' data-app='${k}'${app===k?" class='on'":''}>${APPS[k][0]}${APPS[k][1]}${fwDot(n,k)}</button>`}).join('');
   n.ui.app=app;n.ui.tab=btab;
   desk.querySelectorAll('input:not([type=checkbox]),textarea').forEach(function(el){var k=fkey(el);if(k in n.ui.vals)el.value=n.ui.vals[k]});
   var wb=desk.querySelector('.wb');if(wb)wb.scrollTop=n.ui.scroll;
@@ -777,7 +948,7 @@ function openOS(id){var n=node(id);if(!n||(!n.ui&&tooMany()))return;n.ui=n.ui||{
 function closeOS(){if(!os.hidden)sfx('close');osId=null;os.hidden=true;chips()}
 function quitOS(){var n=node(osId);if(n)n.ui=null;closeOS()}
 function fkey(t){return t.id||(t.dataset.f?t.dataset.f+t.dataset.id:'')}
-function chips(){var c=$('chips');if(c)c.innerHTML=nodes.filter(function(n){return n.ui&&n.id!==osId}).map(function(n){return `<button data-scr='${n.id}'>${esc(n.name)} screen</button>`}).join('')}
+function chips(){var c=$('chips');if(c)c.innerHTML=nodes.filter(function(n){return n.ui&&n.id!==osId}).map(function(n){return `<button data-scr='${n.id}'>${esc(n.name)} screen</button>`}).join('')+(loops&&loops.length?'<button data-stop>Stop looping pings</button>':'')}
 function sendMail(n){
   var to=document.getElementById('mto').value,sub=document.getElementById('msub').value.trim(),body=document.getElementById('mbody').value,st=document.getElementById('mstat'),t=byTarget(to);
   function fail(m){sfx('error');st.textContent=m;st.style.color='var(--a1)'}
@@ -805,13 +976,15 @@ os.addEventListener('click',function(e){
   else if(a==='fadd'){var v=document.getElementById('fnew').value.split(' ').join(''),err=validRule(v);if(err){document.getElementById('fmsg').textContent=err;return}if(n.fw.rules.indexOf(v)<0)n.fw.rules.push(v);delete n.ui.vals.fnew;renderOS()}
   else if(a==='frm'){n.fw.rules.splice(+b.dataset.i,1);renderOS()}
   else if(a==='send')sendMail(n);
-  else if(a==='ping'){var q=b.dataset.q||document.getElementById('pto').value.trim(),ps=document.getElementById('pstat');if(!q){ps.textContent='Enter an IP address or name.';return}var res=doPing(n,q);n.term=n.term.concat(['> ping '+q],res.lines);if(!res.sent)ps.textContent=res.lines[res.lines.length-1]}
+  else if(a==='ping'){var q=b.dataset.q||document.getElementById('pto').value.trim(),ps=document.getElementById('pstat');if(!q){ps.textContent='Enter an IP address or name.';return}if(b.dataset.loop)q='-t '+q;var res=doPing(n,q);n.term=n.term.concat([ps1(n)+'ping '+q],res.lines);if(!res.sent)ps.textContent=res.lines[res.lines.length-1]}
   else if(a==='ok'){sims=sims.filter(function(s){return s.id!==+b.dataset.sim});sel=null;selType=null;render();renderOS()}
 });
+os.addEventListener('click',function(e){var b=e.target.closest('[data-unban]'),n=node(osId);if(!b||!n)return;n.fw.ban=n.fw.ban.filter(function(a){return a!==b.dataset.unban});delete n.fw.hits[b.dataset.unban];renderOS()});
 os.addEventListener('change',function(e){
   var t=e.target,f=t.dataset.f,n=node(osId);if(t.dataset.mi&&n){n.ui.sel[t.dataset.mi]=t.checked;renderOS();return}if(!f||!n)return;delete n.ui.vals[fkey(t)];
   var d=t.dataset.id?node(+t.dataset.id):null,v=t.value,x=Math.round(+v);
   if(f==='fmode')n.fw.mode=v;
+  else if(f==='fon')n.fw.on=t.checked;
   else if(f==='fhide')n.fw.hidden=t.checked;
   else if(d&&f==='dname'){d.name=v.trim().slice(0,20)||d.name}
   else if(d&&f==='dmode')d.mode=v;
@@ -838,17 +1011,26 @@ function defPrefix(n){var used=nodes.filter(function(x){return x.type==='router'
 function gatewayOf(d){
   var seen={},q=[d.id];seen[d.id]=1;
   while(q.length){var c=q.shift();
-    for(var i=0;i<links.length;i++){var l=links[i],o=l.a===c?l.b:(l.b===c?l.a:null);if(o===null||seen[o])continue;seen[o]=1;var m=node(o);if(!m)continue;
+    for(var i=0;i<links.length;i++){var l=links[i],o=l.off?null:l.a===c?l.b:(l.b===c?l.a:null);if(o===null||seen[o])continue;seen[o]=1;var m=node(o);if(!m)continue;
       if(m.type==='router')return m;
-      if(m.type==='switch')q.push(o);}}
+      if(m.type==='switch'||m.type==='tap'||m.ring)q.push(o);}}
   return null;
 }
+function wiredTo(id){var o=[];links.forEach(function(l){if(l.off||l.kind!=='wired')return;if(l.a===id)o.push(l.b);else if(l.b===id)o.push(l.a)});return o}
+function loopable(id){var m=node(id);return m&&(m.type==='computer'||m.type==='tap')}
+function onLoop(n){var ns=wiredTo(n.id).filter(loopable);return ns.some(function(st){var seen={},q=[st];seen[n.id]=seen[st]=1;
+  while(q.length){var c=q.shift();if(c!==st&&ns.indexOf(c)>=0)return true;wiredTo(c).filter(loopable).forEach(function(o){if(!seen[o]){seen[o]=1;q.push(o)}})}return false})}
+function ringPath(src,dst){if(!src.ring||wiredTo(src.id).length!==2)return null;var c=[src.id],prev=src.id,cur=wiredTo(src.id)[0];
+  while(cur!==src.id){var k=wiredTo(cur);if(!loopable(cur)||(node(cur).type==='computer'&&!node(cur).ring)||k.length!==2||c.length>nodes.length)return null;c.push(cur);var nx=k[0]===prev?k[1]:k[0];prev=cur;cur=nx}
+  var area=c.reduce(function(a,id,i){var p=node(id),q=node(c[(i+1)%c.length]);return a+p.x*q.y-q.x*p.y},0);if(area<0)c=[c[0]].concat(c.slice(1).reverse());
+  var x=c.indexOf(dst.id);return x<1?null:{out:c.slice(0,x+1),back:c.slice(x).concat(src.id),all:c}}
 function compute(){
-  nodes.forEach(function(n){if(!n.mode)n.mode='auto';if(n.ip===undefined)n.ip='';if(n.type==='router'){if(!n.prefix)n.prefix=defPrefix(n);if(!n.ds)n.ds=2;if(!n.de)n.de=254;if(!n.max)n.max=50;if(n.internet===undefined)n.internet=true}if((n.type==='computer'||n.type==='phone')&&!n.fw){n.fw={mode:'black',rules:[],hidden:false};n.inbox=[];n.term=[]}});
+  nodes.forEach(function(n){n.ring=n.fwd!==undefined?n.fwd:n.type==='computer'&&onLoop(n)});
+  nodes.forEach(function(n){if(!n.mode)n.mode='auto';if(n.ip===undefined)n.ip='';if(n.type==='router'){if(!n.prefix)n.prefix=defPrefix(n);if(!n.ds)n.ds=2;if(!n.de)n.de=254;if(!n.max)n.max=50;if(n.internet===undefined)n.internet=true}if((n.type==='computer'||n.type==='phone')&&!n.fw){n.fw={mode:'black',rules:[],hidden:false,on:false};n.inbox=[];n.term=[]}});
   var devs=[];
   nodes.forEach(function(n){n.warn='';n.addr=null;n.gw=null;
     if(n.type==='router')n.addr=n.prefix+'.1';
-    else if(n.type!=='switch'){devs.push(n);var g=gatewayOf(n);n.gw=g?g.id:null}});
+    else if(n.type!=='switch'&&n.type!=='tap'){devs.push(n);var g=gatewayOf(n);n.gw=g?g.id:null}});
   nodes.forEach(function(r){if(r.type!=='router')return;
     var mem=devs.filter(function(d){return d.gw===r.id}),used={};used[r.addr]=1;mem.forEach(function(d,i){if(i>=r.max){d.gw=null;d.warn='Router full (max '+r.max+' devices)'}});mem=mem.filter(function(d){return d.gw===r.id});r.count=mem.length;
     mem.forEach(function(d){if(d.mode==='manual'&&okIP(d.ip))used[d.ip]=1});
@@ -861,23 +1043,27 @@ function compute(){
     if(d.mode==='manual'){
       if(!okIP(d.ip))d.warn=d.ip?'Invalid IP address':'Enter an IP address';
       else{d.addr=d.ip;var r=node(d.gw);if(!r){if(!d.warn)d.warn='No router connected'}else if(d.ip.indexOf(r.prefix+'.')!==0)d.warn='Outside '+r.prefix+'.x network'}
-    }else if(d.gw===null&&!d.warn)d.warn='No router connected (no DHCP)';
+    }else if(d.gw===null){d.addr='169.254.1.'+(d.id%253+2);if(!d.warn)d.warn='Self-assigned address (no DHCP)'}
   });
   var cnt={};nodes.forEach(function(n){if(n.addr)cnt[n.addr]=(cnt[n.addr]||0)+1});
   nodes.forEach(function(n){if(n.addr&&cnt[n.addr]>1&&!n.warn)n.warn='IP conflict'});
 }
-function ipLabel(n){if(n.type==='switch')return '';return '<text class="ip" y="62"'+(n.warn?' style="fill:var(--a1)"':'')+'>'+(n.warn?'! ':'')+esc(n.addr||'no IP')+'</text>'}
+function ipLabel(n){if(n.type==='switch'||n.type==='tap')return '';return '<text class="ip" y="62"'+(n.warn?' style="fill:var(--a1)"':'')+'>'+(n.warn?'! ':'')+esc(n.addr||'no IP')+'</text>'}
 function inspector(){
-  var n=selType==='node'?node(sel):null,l=selType==='link'?links.filter(function(x){return x.id===sel})[0]:null,key=n?('n'+n.id+n.mode):'';
+  var n=selType==='node'?node(sel):null,l=selType==='link'?links.filter(function(x){return x.id===sel})[0]:null,key=n?('n'+n.id+n.mode+n.ring):'';
   if(key!==cfgKey){cfgKey=key;var h='';
     if(n&&n.type==='router')h=ic('globe',24)+'<label>Network (first three numbers)<input id="pf" value="'+esc(n.prefix)+'" aria-label="Network prefix"></label><label class="chk"><input type="checkbox" id="inet"'+(n.internet?' checked':'')+'> Internet</label>';
-    else if(n&&n.type!=='switch'){h=ic('tag',24)+'<label>IP mode<select id="md" aria-label="IP mode"><option value="auto"'+(n.mode==='auto'?' selected':'')+'>Auto (DHCP)</option><option value="manual"'+(n.mode==='manual'?' selected':'')+'>Manual IP</option></select></label>'+(n.mode==='manual'?'<label>IP address<input id="ipin" placeholder="192.168.1.10" value="'+esc(n.ip)+'" aria-label="IP address"></label>':'')}
+    else if(n&&n.type!=='switch'&&n.type!=='tap'){h=ic('tag',24)+'<label>IP mode<select id="md" aria-label="IP mode"><option value="auto"'+(n.mode==='auto'?' selected':'')+'>Auto (DHCP)</option><option value="manual"'+(n.mode==='manual'?' selected':'')+'>Manual IP</option></select></label>'+(n.mode==='manual'?'<label>IP address<input id="ipin" placeholder="192.168.1.10" value="'+esc(n.ip)+'" aria-label="IP address"></label>':'')}
+    if(n&&(n.type==='computer'||n.type==='phone'))h+='<label class="chk sw"><input type="checkbox" id="fwd"'+(n.ring?' checked':'')+'><span class="swt" aria-hidden="true"></span>'+passIcon(n.ring,28)+' Pass traffic on <b class="pill '+(n.ring?'on':'off')+'">'+(n.ring?'ON':'OFF')+'</b></label>';
+    if(n&&n.type==='switch')h='<label class="chk"><input type="checkbox" id="hub"'+(n.hub?' checked':'')+'> Act as a hub</label>';
     cfg.innerHTML=h;}
   var t='';
   if(n){
     if(n.type==='router')t='Ports '+portsUsed(n)+'/2 · Gateway '+n.addr+' · Mask 255.255.255.0 · DHCP pool .'+n.ds+'–.'+n.de+' · '+(n.count||0)+(n.count===1?' device':' devices');
+    else if(n.type==='tap')t='Cable tap: link more cables here.';
     else if(n.type==='switch')t='Ports '+portsUsed(n)+'/6 · Switch: connects wired devices (no IP of its own).';
     else{var g=n.gw!==null?node(n.gw):null;t='IP '+(n.addr||'none')+(g?' · Mask 255.255.255.0 · Gateway '+g.addr:'')}
+    if(n.type!=='switch'&&n.type!=='tap')t+=' · MAC '+macOf(n);
     if(n.warn)t+=' · ⚠ '+n.warn;
   }else if(l){t=(l.kind==='wired'?'Wired':'Wireless')+' link: '+node(l.a).name+' ↔ '+node(l.b).name}
   info.innerHTML=t.split(' · ').map(function(x){var k=/^Ports/.test(x)?'port':/Gateway/.test(x)?'door':/Mask/.test(x)?'lock':/DHCP pool/.test(x)?'tag':/device/.test(x)&&!/⚠/.test(x)?'pc':/⚠/.test(x)?'warn':/link/.test(x)?'cable':'info';return '<div>'+ic(k)+'<span>'+esc(x.replace('⚠ ',''))+'</span></div>'}).join('');info.style.display=t?'block':'none';
@@ -886,15 +1072,15 @@ cfg.addEventListener('input',function(e){var n=node(sel);if(!n)return;
   if(e.target.id==='pf'){var v=e.target.value.trim(),ok=okPrefix(v);e.target.style.borderColor=ok?'':'var(--a1)';if(ok)n.prefix=v.split('.').map(Number).join('.')}
   if(e.target.id==='ipin')n.ip=e.target.value.trim();
   render();});
-cfg.addEventListener('change',function(e){var n=node(sel);if(!n)return;if(e.target.id==='md'){n.mode=e.target.value;render()}if(e.target.id==='inet'){n.internet=e.target.checked;render()}});
+cfg.addEventListener('change',function(e){var n=node(sel);if(!n)return;if(e.target.id==='md'){n.mode=e.target.value;render()}if(e.target.id==='fwd'){n.fwd=e.target.checked;render()}if(e.target.id==='hub'){n.hub=e.target.checked}if(e.target.id==='inet'){n.internet=e.target.checked;render()}});
 function fit(moved){
-  var w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;
+  var w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
   function cx(v){return Math.max(62,Math.min(w-62,v))}
   function cy(v){return Math.max(38,Math.min(h-72,v))}
   function free(n,x,y,list){return list.every(function(o){return Math.abs(o.x-x)>=110||Math.abs(o.y-y)>=104})}
   var done=nodes.filter(function(n){return n!==moved}),all=moved?done.concat(moved):done,placed=[];
   all.forEach(function(n){
-    var x=cx(n.x),y=cy(n.y);
+    var x=cx(n.x),y=cy(n.y);if(n.type==='tap')return;
     if(!free(n,x,y,placed)){var best=null,bd=1e12;
       for(var gy=38;gy<=Math.max(38,h-72);gy+=13)for(var gx=62;gx<=Math.max(62,w-62);gx+=13){var d=(gx-x)*(gx-x)+(gy-y)*(gy-y);if(d<bd&&free(n,gx,gy,placed)){bd=d;best=[gx,gy]}}
       if(best){x=best[0];y=best[1]}}
@@ -910,53 +1096,76 @@ function props(){
   var p=document.getElementById('props'),n=selType==='node'?node(sel):null,show=sel!==null&&tool==='select'&&!held;
   p.hidden=!show;if(!show)return;
   var key=selType+sel;
-  if(key!==pkey){pkey=key;p.style.cssText='';
+  if(key!==pkey){pkey=key;if(!p.dataset.moved)p.style.cssText='';
     var H=wrap.clientHeight,W=wrap.clientWidth,T=wrap.offsetTop,under=p.parentNode.clientHeight-T-H;
     var l=n?null:links.filter(function(x){return x.id===sel})[0],m=n||node(l.a);
-    if(W>=640){p.style.top=(T+8)+'px';p.style.maxHeight=(H-16)+'px';if(m.x>W/2){p.style.left='10px';p.style.right='auto'}}
-    else{var N=p.parentNode.clientHeight,high=m.y>H/2,room=high?T+m.y-44:N-(T+m.y+62);
-      p.style[high?'top':'bottom']='4px';p.style[high?'bottom':'top']='auto';p.style.maxHeight=Math.min(N-8,Math.max(room,330))+'px'}
+    if(!p.dataset.moved){var D=$('desktop').getBoundingClientRect(),Bx=$('netbody').getBoundingClientRect(),right=m.x-$('scroll').scrollLeft>W/2,top=Math.max(0,Bx.top-D.top+T+8);
+      p.style.left=Math.max(0,Bx.left-D.left+(right?10:Bx.width-330))+'px';p.style.right='auto';p.style.top=top+'px';p.style.maxHeight=Math.max(200,Math.min(D.height-top-8,Math.max(H-16,330)))+'px'}
     document.getElementById('pico').innerHTML='<svg viewBox="0 0 48 48">'+icon(n?n.type:'link')+'</svg>';
     document.getElementById('del').innerHTML='<svg viewBox="0 0 48 48">'+icon('clear')+'</svg>Delete'}
   document.getElementById('ptitle').textContent=n?n.name:'Link';
 }
 document.getElementById('px').addEventListener('click',function(){sel=null;selType=null;render()});
 /* drag sub-windows by their title bars */
+['os','props'].forEach(function(i){$('desktop').appendChild($(i))});
 ['#props','#os'].forEach(function(q){
   var el=document.querySelector(q),d=null;
   el.addEventListener('pointerdown',function(e){var g=e.target.closest('.grab,.tb');if(!g||e.target.closest('button'))return;var r=el.getBoundingClientRect();d=[e.clientX-r.left,e.clientY-r.top];g.setPointerCapture(e.pointerId)});
   el.addEventListener('pointermove',function(e){if(!d)return;var P=el.parentNode.getBoundingClientRect();
-    el.style.transform='none';el.style.right=el.style.bottom='auto';
+    el.dataset.moved=1;el.style.transform='none';el.style.right=el.style.bottom='auto';
     el.style.left=Math.max(0,Math.min(P.width-el.offsetWidth,e.clientX-d[0]-P.left))+'px';
     el.style.top=Math.max(0,Math.min(P.height-el.offsetHeight,e.clientY-d[1]-P.top))+'px'});
   ['pointerup','pointercancel'].forEach(function(t){el.addEventListener(t,function(){d=null})});
-  window.addEventListener('resize',function(){if(!el.contains(document.activeElement))el.style.cssText=''});
+  window.addEventListener('resize',function(){if(!el.contains(document.activeElement)){el.style.cssText='';delete el.dataset.moved;pkey=''}});
 });
 var sims=[],drops=[],simId=1,speed=1,SPEEDS=[0.5,1,2,4],TRIP=10000,raf=0,last=0,fx=$('fx'),spd=$('spd');
 var MAILPX=['################','##++++++++++++##','#+#++++++++++#+#','#++#++++++++#++#','#+++#++++++#+++#','#++++##++##++++#','#+++#++##++#+++#','#++#++++++++#++#','#+#++++++++++#+#','################'];
-function walk(a,b,pass){var prev={},q=[a];prev[a]=0;while(q.length){var c=q.shift();if(c===b){var p=[];while(c){p.unshift(c);c=prev[c]}return p}for(var i=0;i<links.length;i++){var l=links[i],o=l.a===c?l.b:(l.b===c?l.a:null);if(o===null||prev[o]!==undefined)continue;var m=node(o);if(o===b||(m&&pass.indexOf(m.type)>=0)){prev[o]=c;q.push(o)}}}return null}
+function walk(a,b,pass){var prev={},q=[a];prev[a]=0;while(q.length){var c=q.shift();if(c===b){var p=[];while(c){p.unshift(c);c=prev[c]}return p}for(var i=0;i<links.length;i++){var l=links[i],o=l.off?null:l.a===c?l.b:(l.b===c?l.a:null);if(o===null||prev[o]!==undefined)continue;var m=node(o);if(o===b||(m&&(pass.indexOf(m.type)>=0||m.ring))){prev[o]=c;q.push(o)}}}return null}
 function route(a,b){
-  if(l2(a,b))return {ids:walk(a.id,b.id,['switch']),jump:-1};
+  if(!reach(a,b))return null;
+  if(l2(a,b))return {ids:walk(a.id,b.id,['switch','tap']),jump:-1};
   var r=reach(a,b),ga=gwOf(a),gb=gwOf(b);if(!r)return null;
-  var A=walk(a.id,ga,['switch']),B=walk(gb,b.id,['switch']);if(!A||!B)return null;
+  var A=walk(a.id,ga,['switch','tap']),B=walk(gb,b.id,['switch','tap']);if(!A||!B)return null;
   if(ga===gb)return {ids:A.concat(B.slice(1)),jump:-1};
-  if(r===2){var M=walk(ga,gb,['switch','router']);return {ids:A.concat(M.slice(1),B.slice(1)),jump:-1}}
+  if(r===2){var M=walk(ga,gb,['switch','router','tap']);return {ids:A.concat(M.slice(1),B.slice(1)),jump:-1}}
   return {ids:A.concat(B),jump:A.length-1};
 }
+/* real flow: a cable tap repeats to every branch, a switch floods until it has learned the target, a router stops the frame */
+function legEnd(ids,i,step){for(var j=i+step;j>0&&j<ids.length-1;j+=step){var n=node(ids[j]);if(n&&n.type==='router')break}return ids[Math.max(0,Math.min(ids.length-1,j))]}
+function floodPlan(ids){var seen={},edges=[],taps={},q=[],d=0,flooded=false,len=function(a,b){return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+  ids.forEach(function(id){seen[id]=1});
+  ids.forEach(function(id,i){var n=node(id);if(i)d+=len(node(ids[i-1]),n);
+    if(n.type==='tap'){taps[id]=1;q.push([id,d])}
+    else if(n.type==='switch'&&(n.hub||!(n.mac&&n.mac[legEnd(ids,i,1)]))){flooded=true;q.push([id,d])}});
+  while(q.length){var c=q.shift();links.forEach(function(l){if(l.off||l.kind!=='wired')return;var o=l.a===c[0]?l.b:l.b===c[0]?l.a:null;if(o===null||seen[o])return;seen[o]=1;
+    var m=node(o),L=len(node(c[0]),m);edges.push({a:c[0],b:o,at:c[1],len:L});if(m.type==='tap'){taps[o]=1;q.push([o,c[1]+L])}else if(m.type==='switch')q.push([o,c[1]+L])})}
+  return {edges:edges,taps:taps,tot:d,flooded:flooded}}
+function learn(ids){ids.forEach(function(id,i){var n=node(id);if(n&&n.type==='switch'){n.mac=n.mac||{};n.mac[legEnd(ids,i,-1)]=1;n.mac[legEnd(ids,i,1)]=1}})}
+function copies(s){var h='',F=s.flood;if(!F||s.p<0)return h;var d=s.p*F.tot;
+  F.edges.forEach(function(e){var a=node(e.a),b=node(e.b);if(!a||!b||d<e.at)return;var f=(d-e.at)/e.len;
+    if(f<1)h+='<rect x="'+(a.x+(b.x-a.x)*f-7)+'" y="'+(a.y+(b.y-a.y)*f-5)+'" width="14" height="10" fill="var(--s'+s.c+')" stroke="var(--ink)" stroke-width="2"/>';
+    else if(b.type!=='tap'&&b.type!=='switch')h+='<text x="'+b.x+'" y="'+(b.y-42)+'" text-anchor="middle" font-size="12" font-weight="700" fill="#d62828">not for me</text>'});
+  return h}
 function send(src,dst,kind,mail,lost){
   var path=lost?{ids:[src.id,dst.id],jump:-1}:route(src,dst);if(!path)return false;
+  var rg=!lost&&ringPath(src,dst);if(rg)path={ids:rg.out,jump:-1};
   var free=[1,2,3,4].filter(function(c){return !sims.some(function(s){return s.c===c})}),col;
   if(free.length)col=free[Math.floor(Math.random()*free.length)];
-  else{var old=sims.filter(function(s){return s.state==='done'})[0];if(!old)return false;col=old.c;sims.splice(sims.indexOf(old),1)}
-  sims.push({lost:lost,log:logAdd(kind,path.ids.map(node),'In flight','',mail&&mail.sub,path.jump,col,lost),id:simId++,from:src.id,to:dst.id,c:col,kind:kind,mail:mail,ids:path.ids,jump:path.jump,p:0,state:'fly'});
-  sfx('send');closeOS();sel=null;selType=null;render();kick();return true;
+  else col=simId%4+1;
+  sims.push({sent:Date.now(),lost:lost,log:logAdd(kind,path.ids.map(node),'In flight','',mail&&mail.sub,path.jump,col,lost),id:simId++,from:src.id,to:dst.id,c:col,kind:kind,mail:mail,ids:path.ids,jump:path.jump,p:0,state:'fly'});
+  if(!lost){var me=sims[sims.length-1],F=me.flood=floodPlan(path.ids);
+    if(rg){me.ret=rg.back;rg.all.forEach(function(k){F.taps[k]=1})}
+    sims.forEach(function(o){if(o!==me&&o.state==='fly'&&o.flood&&Object.keys(F.taps).some(function(k){return o.flood.taps[k]}))me.p=Math.min(me.p,o.p-1)});
+    if(me.p<0)flashMsg(rg?'The ring is busy, so '+src.name+' waits for the token.':'The shared cable is busy, so '+src.name+' waits its turn.');
+    else if(F.flooded)flashMsg('A switch has not learned the target yet, so it floods every port.')}
+  sfx('send');if(!quiet){if(!os.dataset.moved)closeOS();sel=null;selType=null}render();kick();return true;
 }
 function nodeCol(id){for(var i=sims.length-1;i>=0;i--){var s=sims[i];if(s.from===id||(s.to===id&&s.state==='done'))return s.c}return 0}
-function pendingFor(id){return sims.filter(function(s){return s.state==='done'&&(s.from===id||s.to===id)})[0]}
-function intact(s){for(var i=0;i<s.ids.length;i++){var a=node(s.ids[i]);if(!a)return false;if(!i)continue;var p=s.ids[i-1],b=node(p);if(i-1===s.jump){if(!a.internet||!b.internet)return false}else if(!links.some(function(l){return (l.a===p&&l.b===a.id)||(l.b===p&&l.a===a.id)}))return false}return true}
+function pendingFor(id){return null;sims.filter(function(s){return s.state==='done'&&(s.from===id||s.to===id)})[0]}
+function intact(s){for(var i=0;i<s.ids.length;i++){var a=node(s.ids[i]);if(!a)return false;if(!i)continue;var p=s.ids[i-1],b=node(p);if(i-1===s.jump){if(!a.internet||!b.internet)return false}else if(!links.some(function(l){return !l.off&&((l.a===p&&l.b===a.id)||(l.b===p&&l.a===a.id))}))return false}return true}
 function fail(s,why,line){
   var at=s.p>=1?[node(s.to).x,node(s.to).y-38]:s.pos;
-  sfx('fail');s.log.status='Failed';s.log.why=why;logUI();
+  sfx('fail');shake();s.log.status='Failed';s.log.why=why;logUI();
   sims.splice(sims.indexOf(s),1);var src=node(s.from),dst=node(s.to);
   if(src){if(s.kind==='ping')src.term.push(line);else src.mstat=why}
   if(at)drops.push({x:at[0],y:at[1],t:3500});
@@ -967,13 +1176,15 @@ function arrive(s){
   if(s.lost)fail(s,'Destination unreachable.','Destination host unreachable.');
   else if(s.kind==='mail'&&!blocked(src,dst)&&dst.inbox.length>=MAX)fail(s,'Delivery failed: '+dst.name+' is full. It must delete an email first.');
   else if(blocked(src,dst)){fail(s,s.kind==='ping'?'Ping blocked by the firewall on '+dst.name:'Delivery failed: connection timed out.','Request timed out.')}
+  else if(s.kind==='ping'&&!s.back){hit(dst,src,s.sent);learn(s.ids);s.back=1;s.out=s.ids;s.ids=s.ret||s.ids.slice().reverse();if(s.jump>=0)s.jump=s.ids.length-2-s.jump;s.p=0;s.flood=floodPlan(s.ids);if(s.ret)s.ret.forEach(function(k){s.flood.taps[k]=1});flashMsg(dst.name+' got the request and is replying.');return}
   else{
-    sfx('deliver');s.state='done';s.log.status='Delivered';logUI();
+    if(s.back){s.ids=s.out;if(s.jump>=0)s.jump=s.ids.length-2-s.jump}
+    learn(s.ids);sfx('deliver');s.state='done';s.at=Date.now();shake();setTimeout(function(){var i=sims.indexOf(s);if(i>=0){sims.splice(i,1);render()}},2000);s.log.status='Delivered';logUI();
     var hops=s.ids.length-1;
     s.info={from:src.name+' ['+src.addr+']',to:dst.name+' ['+dst.addr+']',path:s.ids.map(function(i){return node(i).name}).join(' > '),hops:hops+(hops===1?' hop':' hops'),net:s.jump>=0};
     if(s.kind==='ping')src.term.push('Reply from '+dst.addr+': time='+LAT[reach(src,dst)]+'ms');
     else{dst.inbox.push(s.mail);src.mstat='Message sent to '+dst.name+(s.jump>=0?' over the internet':'')+'.'}
-    flashMsg((s.kind==='ping'?'Ping':'Mail')+' received by '+dst.name+'. Tap a coloured device.');
+    flashMsg((s.kind==='ping'?'Ping':'Mail')+' received by '+dst.name+'.');
   }
   render();if(osId===s.from||osId===s.to)renderOS();
 }
@@ -981,7 +1192,7 @@ function envelope(x,y,c){return '<g transform="translate('+(x-16)+' '+(y-10)+') 
 function place(s){
   var pts=s.ids.map(node),len=[],tot=0,i;
   for(i=1;i<pts.length;i++){var d=Math.max(1,Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));len.push(d);tot+=d}
-  var at=Math.min(1,s.p)*tot;
+  var at=Math.max(0,Math.min(1,s.p))*tot;
   for(i=0;i<len.length-1&&at>len[i];i++)at-=len[i];
   var a=pts[i],b=pts[i+1],f=Math.min(1,at/len[i]);
   return [a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f];
@@ -990,7 +1201,7 @@ function drawFx(){
   var h='';
   sims.forEach(function(s){if(s.state!=='fly')return;
     if(s.jump>=0){var a=node(s.ids[s.jump]),b=node(s.ids[s.jump+1]);h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="var(--s'+s.c+')" stroke-width="4" stroke-dasharray="2 10"/>'}
-    var p=place(s);h+=envelope(p[0],p[1],s.c)});
+    h+=copies(s);var p=place(s);h+=envelope(p[0],p[1],s.c)});
   drops.forEach(function(d){h+=broken(d.x,d.y)});
   fx.innerHTML=h;
 }
@@ -1013,7 +1224,24 @@ function showGot(n,s){
 function spdUI(){spd.innerHTML=ic('ball',16)+'Speed '+speed+'x'}
 spd.addEventListener('click',function(){speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];spdUI()});
 spdUI();
+function portDots(n){if(n.type!=='router'&&n.type!=='switch')return '';var t=portsOf(n),u=portsUsed(n),o='';for(var i=0;i<t;i++)o+='<circle cx="'+((i-(t-1)/2)*9)+'" cy="-37" r="3.2" fill="'+(i<u?'#22a24a':'#b9bcc4')+'" stroke="var(--ink)"/>';return o}
+function prune(){nodes.slice().forEach(function(t){if(t.type!=='tap')return;var m=links.filter(function(l){return l.a===t.id||l.b===t.id});
+  if(m.length===2&&!m[0].off===!m[1].off){var a=m[0].a===t.id?m[0].b:m[0].a,b=m[1].a===t.id?m[1].b:m[1].a;var A=node(a),B=node(b);if(a===b||Math.abs((B.x-A.x)*(t.y-A.y)-(B.y-A.y)*(t.x-A.x))/(Math.hypot(B.x-A.x,B.y-A.y)||1)>3||links.some(function(l){return (l.a===a&&l.b===b)||(l.a===b&&l.b===a)}))return;links.push({id:uid++,a:a,b:b,kind:'wired',off:m[0].off})}else if(m.length)return;
+  links=links.filter(function(l){return m.indexOf(l)<0});nodes.splice(nodes.indexOf(t),1);if(sel===t.id||(selType==='link'&&!links.some(function(l){return l.id===sel}))){sel=null;selType=null}})}
+function splitLink(id,p){var l=links.filter(function(x){return x.id===id})[0];if(!l||l.kind!=='wired'){flashMsg('Only cables can be tapped, not Wi-Fi.');return null}
+  var a=node(l.a),b=node(l.b),dx=b.x-a.x,dy=b.y-a.y,f=Math.max(.1,Math.min(.9,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1))),t={id:uid++,type:'tap',name:'Tap',x:a.x+dx*f,y:a.y+dy*f};
+  nodes.push(t);links.splice(links.indexOf(l),1,{id:uid++,a:l.a,b:t.id,kind:'wired',off:l.off},{id:uid++,a:t.id,b:l.b,kind:'wired',off:l.off});return t}
+function nav(){var v=$('scroll'),b=$('nav'),W=v.clientWidth,H=v.clientHeight,g={},best=null;
+  nodes.forEach(function(n){var x=n.x-v.scrollLeft,y=n.y-v.scrollTop;if(n.type==='tap'||(x>0&&x<W&&y>0&&y<H))return;var k=Math.round(Math.atan2(y-H/2,x-W/2)/(Math.PI/4))&7;(g[k]=g[k]||[]).push(n)});
+  Object.keys(g).forEach(function(k){if(best===null||g[k].length>g[best].length)best=k});b.hidden=best===null||!W;if(best===null)return;
+  var l=g[best];b.tx=l.reduce(function(a,n){return a+n.x},0)/l.length;b.ty=l.reduce(function(a,n){return a+n.y},0)/l.length;
+  b.innerHTML='<svg viewBox="0 0 24 24" style="transform:rotate('+best*45+'deg)"><path d="M3 9h10V4l9 8-9 8v-5H3z" fill="currentColor"/></svg>'+l.length+' more';b.setAttribute('aria-label','Scroll to '+l.length+' devices off screen')}
+$('scroll').addEventListener('scroll',nav);
+$('nav').addEventListener('click',function(){var v=$('scroll');v.scrollTo({left:this.tx-v.clientWidth/2,top:this.ty-v.clientHeight/2,behavior:'smooth'})});
+var wiring='';
 function render(){
+  var w=links.map(function(l){return l.a+'-'+l.b+(l.off?'x':'')}).join();if(w!==wiring){wiring=w;nodes.forEach(function(n){delete n.mac;delete n.arp})}
+  if(linkFrom===null&&!pending)prune();
   compute();
   sims=sims.filter(function(s){return s.state!=='done'||(node(s.from)&&node(s.to))});
   Array.prototype.forEach.call(bar.querySelectorAll('.btn'),function(b){b.classList.toggle('on',b.dataset.tool===tool)});
@@ -1022,16 +1250,17 @@ function render(){
   links.forEach(function(l){
     var a=node(l.a),b=node(l.b);if(!a||!b)return;
     var on=selType==='link'&&sel===l.id,c=l.kind==='wired'?'var(--wire)':'var(--wifi)',d=l.kind==='wired'?'':' stroke-dasharray="7 6"';
+    if(l.off){c='#d62828';d=' stroke-dasharray="3 9"'}
     h+='<g data-link="'+l.id+'"><line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="transparent" stroke-width="18"/>'+
        (on?'<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="var(--accent)" stroke-width="8" stroke-opacity=".3" stroke-linecap="round"/>':'')+
-       '<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+c+'" stroke-width="3"'+d+' stroke-linecap="round"/></g>';
+       '<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+c+'" stroke-width="3"'+d+' stroke-linecap="round"/>'+(l.off?'<text x="'+(a.x+b.x)/2+'" y="'+((a.y+b.y)/2+6)+'" text-anchor="middle" font-size="20" font-weight="700" fill="#d62828">✕</text>':'')+'</g>';
   });
   nodes.forEach(function(n){
     var on=(selType==='node'&&sel===n.id)||linkFrom===n.id;
     h+='<g class="node" data-id="'+n.id+'" transform="translate('+n.x+' '+n.y+')">'+
        (on?'<rect x="-34" y="-34" width="68" height="68" rx="14" fill="var(--accent)" fill-opacity=".12" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 3"/>':'')+
-       (nodeCol(n.id)?'<path d="M-28 -32h56v4h4v56h-4v4h-56v-4h-4v-56h4z" fill="var(--s'+nodeCol(n.id)+')" stroke="var(--ink)" stroke-width="2"/>':'')+
-       '<rect x="-30" y="-30" width="60" height="60" fill="transparent"/><g transform="translate(-24 -24)"'+(nodeCol(n.id)?' style="--paper:var(--s'+nodeCol(n.id)+')"':'')+'>'+icon(n.type)+'</g><text class="lbl" y="48">'+esc(n.name.length>12?n.name.slice(0,11)+'…':n.name)+'</text>'+ipLabel(n)+(n.inbox&&n.inbox.length>=MAX?'<text y="-38" text-anchor="middle" font-size="12" font-weight="700" fill="#d62828">FULL</text>':'')+'</g>';
+       (nodeCol(n.id)?'<path'+fade(n.id)+' d="M-28 -32h56v4h4v56h-4v4h-56v-4h-4v-56h4z" fill="var(--s'+nodeCol(n.id)+')" stroke="var(--ink)" stroke-width="2"/>':'')+
+       '<rect x="-30" y="-30" width="60" height="60" fill="transparent"/><g transform="translate(-24 -24)"'+(nodeCol(n.id)?' style="--paper:var(--s'+nodeCol(n.id)+')"':'')+'>'+icon(n.type)+'</g><text class="lbl" y="48">'+(n.type==='tap'?'':esc(n.name.length>12?n.name.slice(0,11)+'…':n.name))+'</text>'+ipLabel(n)+portDots(n)+badges(n)+(n.inbox&&n.inbox.length>=MAX?'<text y="-38" text-anchor="middle" font-size="12" font-weight="700" fill="#d62828">FULL</text>':'')+'</g>';
   });
   cv.innerHTML=h;
   var show=sel!==null;
@@ -1041,6 +1270,8 @@ function render(){
   inspector();
   props();
   chips();
+  nav();
+  var tl=selType==='link'?links.filter(function(x){return x.id===sel})[0]:null;$('tog').hidden=!tl;if(tl)$('tog').textContent=tl.off?'Reconnect':'Disconnect';
   updateStatus();
 }
 nm.addEventListener('input',function(){var n=node(sel);if(n){n.name=nm.value;render()}});
@@ -1052,26 +1283,35 @@ function del(){
   sel=null;selType=null;linkFrom=null;render();
 }
 document.getElementById('del').addEventListener('click',del);
+document.getElementById('tog').addEventListener('click',function(){var l=links.filter(function(x){return x.id===sel})[0];if(!l)return;
+  if(l.off&&l.kind==='wired'&&[node(l.a),node(l.b)].some(function(n){return portsUsed(n)>=portsOf(n)})){flashMsg('No free port to reconnect this cable.');return}
+  l.off=!l.off;sfx('link');render()});
 document.addEventListener('keydown',function(e){
   if(osId!==null||!$('nfile').hidden||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
   if(e.key==='Delete'||e.key==='Backspace')del();
   if(e.key==='Escape'){setTool('select');sel=null;render()}
 });
 function pt(e){var r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
-var drag=null,moved=false;
+var drag=null,moved=false,pan=null;
 cv.addEventListener('pointerdown',function(e){
   closeChooser();
+  var pb=e.target.closest('[data-pass]');
+  if(pb&&tool==='select'){var q=node(+pb.dataset.pass);if(q){q.fwd=!q.ring;sfx('tap');sel=q.id;selType='node';flashMsg(q.name+(q.fwd?' now passes traffic on.':' no longer passes traffic on.'));render();if(osId===q.id)renderOS()}return}
   var p=pt(e),ne=e.target.closest('[data-id]'),le=e.target.closest('[data-link]');
-  if(ne){
-    var n=node(+ne.dataset.id);
+  if(tool==='remove'&&(ne||le)){sel=+(ne?ne.dataset.id:le.dataset.link);selType=ne?'node':'link';del();return}
+  if(tool==='link'&&linkMode==='wireless'&&!ne){flashMsg('Wi-Fi joins two devices. Tap Link again to lay cable.');linkFrom=null;render();return}
+  var tapped=null;if(tool==='link'&&!ne&&le){var cl=links.filter(function(x){return x.id===+le.dataset.link})[0];if(cl&&cl.a!==linkFrom&&cl.b!==linkFrom){tapped=splitLink(cl.id,p);if(!tapped)return}else return}
+  if(tool==='link'&&!ne&&!le){tapped={id:uid++,type:'tap',name:'Cable end',x:p.x,y:p.y};nodes.push(tapped)}
+  if(ne||tapped){
+    var n=tapped||node(+ne.dataset.id);
     if(tool==='link'){
       if(linkFrom===null){linkFrom=n.id}
       else if(linkFrom!==n.id){
         var a=node(linkFrom),dup=links.some(function(l){return (l.a===a.id&&l.b===n.id)||(l.a===n.id&&l.b===a.id)});
         if(!dup){
           var o=opts(a,n);
-          if(o.length===1){addLink(a.id,n.id,o[0]);linkFrom=null}
-          else{pending={a:a.id,b:n.id};chooser.style.left=((a.x+n.x)/2)+'px';chooser.style.top=((a.y+n.y)/2)+'px';chooser.style.display='flex'}
+          if(!o.length){flashMsg('Phones use Wi-Fi, so they cannot join a cable.');linkFrom=null}
+          else{addLink(a.id,n.id,o.length===1?o[0]:linkMode);linkFrom=null}
         }else linkFrom=null;
       }
       render();return;
@@ -1084,21 +1324,31 @@ cv.addEventListener('pointerdown',function(e){
   if(TYPES[tool]){
     counts[tool]++;
     var nn={id:uid++,type:tool,x:Math.max(40,Math.min(cv.clientWidth-40,p.x)),y:Math.max(40,Math.min(cv.clientHeight-80,p.y)),name:TYPES[tool]+' '+counts[tool]};
+    if(tool==='computer'||tool==='phone')nn.fwd=DEFAULT_PASS;
     nodes.push(nn);sfx('place');sel=nn.id;selType='node';render();return;
   }
+  if(tool==='select'||tool==='remove'){var v=$('scroll');pan=[e.clientX+v.scrollLeft,e.clientY+v.scrollTop];cv.setPointerCapture(e.pointerId)}
   sel=null;selType=null;linkFrom=null;render();
 });
 cv.addEventListener('pointermove',function(e){
+  if(pan){$('scroll').scrollTo(pan[0]-e.clientX,pan[1]-e.clientY);return}
   if(!drag)return;
   var p=pt(e),n=node(drag.id);if(!n)return;
   if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy)>5)moved=true;if(!moved)return;n.x=Math.max(30,Math.min(cv.clientWidth-30,p.x-drag.dx));
   n.y=Math.max(30,Math.min(cv.clientHeight-70,p.y-drag.dy));
   render();
 });
-function end(e){var d=drag;drag=null;if(d&&moved&&e.type==='pointerup')sfx('drop');if(d&&!moved&&e.type==='pointerup'&&tool==='select'){var n=node(d.id);if(n&&(n.type==='computer'||n.type==='phone'))openOS(n.id)}}
+function plugEnd(d){var t=node(d.id);if(!t||t.type!=='tap')return;
+  var m=links.filter(function(l){return l.a===t.id||l.b===t.id});if(m.length!==1)return;
+  var n=nodes.filter(function(x){return x.type!=='tap'&&Math.hypot(x.x-t.x,x.y-t.y)<40})[0];if(!n)return;
+  var l=m[0],o=l.a===t.id?l.b:l.a,why=n.type==='phone'?'Phones use Wi-Fi, so they cannot take a cable.':o===n.id||links.some(function(k){return (k.a===o&&k.b===n.id)||(k.a===n.id&&k.b===o)})?'Those two are already connected.':!l.off&&portsUsed(n)>=portsOf(n)?'No free port on '+n.name:'';
+  if(why){t.x=d.sx-d.dx;t.y=d.sy-d.dy;flashMsg(why)}
+  else{if(l.a===t.id)l.a=n.id;else l.b=n.id;nodes.splice(nodes.indexOf(t),1);sel=l.id;selType='link';sfx('link')}
+  render()}
+function end(e){pan=null;var d=drag;drag=null;if(d&&moved&&e.type==='pointerup'&&tool==='select')plugEnd(d);if(d&&moved&&e.type==='pointerup')sfx('drop');if(d&&!moved&&e.type==='pointerup'&&tool==='select'){var n=node(d.id);if(n&&(n.type==='computer'||n.type==='phone'))openOS(n.id)}}
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 function $(i){return document.getElementById(i)}
-function sprites(){return {
+function sprites(){return {tap:['......####......','.....#bbbb#.....','....#bbbbbb#....','....#bbbbbb#....','.....#bbbb#.....','......####......'],
  music:['................','.....######.....','...##########...','..####++++####..','.###+######+###.','.##+########+##.','###+##aaaa##+###','###+##a##a##+###','###+##a##a##+###','###+##aaaa##+###','.##+########+##.','.###+######+###.','..####++++####..','...##########...','.....######.....','................'],
  quiz:['................','..############..','..#++++++++++#..','..#++aaaa++++#..','..#+a++++a+++#..','..#++++++a+++#..','..#++++aa++++#..','..#++++a+++++#..','..#++++++++++#..','..#++++a+++++#..','..############..'],
  egg:['......####......','....##++++##....','...#++++++++#...','..#++aa++++++#..','..#++aa+++bb+#..','.#++++++++bb++#.','.#+++++++++++++#','.#bb++++aa++++#.','.#bb++++aa++++#.','..#++++++++++#..','...##++++++##...','.....######.....'],
@@ -1154,7 +1404,7 @@ function winCount(){return Object.keys(WIN).filter(function(k){return !wEl(k).hi
 function tooMany(){if(winCount()<10)return false;popup('Too many windows','Too many windows are open. Close one and try again.');return true}
 function popup(title,text){var p=$('msgpop');if(!p){$('screen').insertAdjacentHTML('beforeend','<div id="msgpop" hidden><div role="alertdialog"><b></b><p></p><button>OK</button></div></div>');p=$('msgpop');p.querySelector('button').onclick=function(){p.hidden=true}}
   var t=p.querySelector('p');t.textContent=(!p.hidden&&t.textContent!==text?t.textContent+'\n':'')+text;p.querySelector('b').textContent=title;p.hidden=false;sfx(/unlocked/i.test(title)?'unlock':'warn')}
-function openWin(k){if((k==='admin'||k==='users')&&!isAdmin())return;if(prof&&lockOf(k)){popup('Locked',lockOf(k));return}if(wEl(k).hidden&&tooMany())return;deskUI(k);var w=wEl(k);sfx(w.hidden||w.classList.contains('min')?'open':'tap');w.hidden=false;w.classList.remove('min');if(!w.dataset.slot)winDefault(w);frontWin(k)}
+function openWin(k){if((k==='admin'||k==='users')&&!isAdmin())return;if(prof&&lockOf(k)){popup('Locked',lockOf(k));return}if(wEl(k).hidden&&tooMany())return;deskUI(k);var w=wEl(k);sfx(w.hidden||w.classList.contains('min')?'open':'tap');w.hidden=false;w.classList.remove('min');if(k==='log')logDot();if(!w.dataset.slot)winDefault(w);frontWin(k)}
 function reflow(){document.querySelectorAll('.w95[data-slot]').forEach(function(w){if(!w.dataset.moved)winDefault(w)})}
 function winBox(w,x,y,wd,ht){var W=$('desktop').clientWidth,H=$('desktop').clientHeight;
   wd=Math.max(Math.min(320,W-24),Math.min(wd,W-24));ht=Math.max(Math.min(240,H-24),Math.min(ht,H-24));
@@ -1335,7 +1585,9 @@ var logSel=null,logT=0;
 function logLabel(e){return (e.kind==='ping'?'Ping':'Email')+': '+esc(e.from)+' → '+esc(e.to)}
 function badge(e){return '<b style="color:'+(e.status==='Failed'?'#d62828':e.status==='Delivered'?'var(--a2)':'inherit')+'">'+e.status+'</b>'}
 function logShown(e){return !e.live||Object.keys(peers||{}).some(function(k){return peers[k].email===e.peer.email})}
-function logUI(){if(logSel&&!logShown(logSel))logSel=null;var e=logSel,b=$('lbody'),seenLogs=logs.filter(logShown);
+function logDot(){var b=$('icons')&&$('icons').querySelector('[data-open=log]'),w=$('w-log'),open=w&&!w.hidden&&!w.classList.contains('min');if(open)logs.forEach(function(x){x.seen=1});var un=logs.some(function(x){return !x.seen&&logShown(x)});if(b){b.classList.toggle('nt',un);if(un)b.title='New traffic';else b.removeAttribute('title')}}
+setInterval(logDot,800);
+function logUI(){logDot();if(logSel&&!logShown(logSel))logSel=null;var e=logSel,b=$('lbody'),seenLogs=logs.filter(logShown);
   if(!e){b.innerHTML='<h3>Traffic</h3>'+(seenLogs.length?'<div class="list">'+seenLogs.slice().reverse().map(function(x){return '<button class="lg1" data-log="'+x.id+'"><span>'+x.id+'. '+logLabel(x)+'</span>'+badge(x)+'</button>'}).join('')+'</div>':'<p class="m">No pings or emails yet. Send one from a computer or phone.</p>');return}
   b.innerHTML='<button class="lg1" data-log="0">Back to list</button><h3>'+logLabel(e)+'</h3>'+liveInfo(e)+(e.sub?'<p>Subject: '+esc(e.sub)+'</p>':'')+'<svg id="lsvg"></svg><p>Status: '+badge(e)+' '+esc(e.why)+'</p><p>'+(e.live?'Path: '+esc(e.pathTxt):e.lost?'No working path':'Path: '+e.pts.map(function(p){return esc(p.name)}).join(' → ')+(e.jump>=0?' (crosses the internet)':''))+'</p>';drawLog()}
 function drawLog(){var e=logSel,s=$('lsvg');if(!e||!s||$('w-log').hidden)return;
@@ -1349,14 +1601,14 @@ function drawLog(){var e=logSel,s=$('lsvg');if(!e||!s||$('w-log').hidden)return;
   s.innerHTML=o}
 setInterval(drawLog,50);
 $('lbody').addEventListener('click',function(e){var b=e.target.closest('[data-log]');if(!b)return;logSel=logs[b.dataset.log-1]||null;logT=Date.now();logUI()});
-$('w-net').addEventListener('pointerdown',function(e){if(osId!==null&&!e.target.closest('#os,#chips,header'))closeOS()},true);
-$('chips').addEventListener('click',function(e){var b=e.target.closest('[data-scr]');if(b)openOS(+b.dataset.scr)});
+$('w-net').addEventListener('pointerdown',function(e){if(osId!==null&&!os.dataset.moved&&!e.target.closest('#os,#chips,header'))closeOS()},true);
+$('chips').addEventListener('click',function(e){if(e.target.closest('[data-stop]'))return stopPings();var b=e.target.closest('[data-scr]');if(b)openOS(+b.dataset.scr)});
 os.addEventListener('input',function(e){var n=node(osId),k=fkey(e.target);if(n&&n.ui&&k&&e.target.type!=='checkbox'&&e.target.tagName!=='SELECT')n.ui.vals[k]=e.target.value});
 os.addEventListener('scroll',function(e){var n=node(osId);if(n&&n.ui&&!os.dataset.got&&e.target.classList.contains('wb'))n.ui.scroll=e.target.scrollTop},true);
 APPS.files[0]=sp('files',40);
 logUI();/* terminal suggestions */
 function sugg(){var box=$('sug'),inp=$('tcmd'),n=node(osId);if(!box||!inp||!n)return;
-  var all=['help','ips','ipconfig','clear'].concat(nodes.filter(function(x){return x!==n&&x.type!=='switch'&&vis(x)&&x.addr&&reach(n,x)}).map(function(x){return 'ping '+x.name}));
+  var all=['help','ips','ipconfig','clear'].concat(nodes.filter(function(x){return x!==n&&x.type!=='switch'&&x.type!=='tap'&&vis(x)&&x.addr&&reach(n,x)}).map(function(x){return 'ping '+x.name}));
   if(all.length===4)all.push('ping ');
   var q=inp.value.toLowerCase();
   box.innerHTML=all.filter(function(c){return c.toLowerCase().indexOf(q)===0&&c.toLowerCase()!==q}).map(function(c){return '<button data-sug="'+esc(c)+'">'+esc(c)+'</button>'}).join('')}
@@ -1390,7 +1642,7 @@ function saveSent(){saveJ('nb-sent',sent.slice(-50))}
 function saveLive(){saveJ('nb-traffic',logs.filter(function(e){return e.live}).slice(-40))}
 post=loadJ('nb-post').slice(0,MAX);sent=loadJ('nb-sent').slice(-50);mailId=post.concat(sent).reduce(function(a,m){return Math.max(a,(+m.mid||0)+1)},mailId);
 mailId=post.concat(sent).reduce(function(a,m){return Math.max(a,(+m.mid||0)+1)},mailId);
-loadJ('nb-traffic').slice(-40).forEach(function(e){if(e&&e.live&&e.pts&&e.peer){e.id=logs.length+1;logs.push(e)}});
+loadJ('nb-traffic').slice(-40).forEach(function(e){if(e&&e.live&&e.pts&&e.peer){e.id=logs.length+1;e.seen=1;logs.push(e)}});
 logUI();
 function avatar(seed){var s=seed||1,o='',x,y,col=['#e5484d','#4a63a8','#2f7d52','#b8472f','#7a4bb5'][seed%5];
   for(y=0;y<7;y++)for(x=0;x<4;x++){s=(s*16807)%2147483647;if(s%100<50){o+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>';if(x<3)o+='<rect x="'+(6-x)+'" y="'+y+'" width="1" height="1"/>'}}
@@ -1461,7 +1713,7 @@ function items(){var d=hist[hi],f=folders().filter(function(x){return x[0]===d})
   return l.filter(function(i){return i.name.toLowerCase().indexOf(query.toLowerCase())>=0})}
 function expList(){var l=items(),sec=function(t,a){return a.length?'<h4>'+t+'</h4><div class="'+(grid?'fgrid':'flist')+'">'+a.map(function(i){return '<button data-ex="open" data-k="'+i.k+'" data-id="'+esc(String(i.id))+'">'+sp(i.ic,grid?44:20)+'<span>'+esc(i.name)+'</span></button>'}).join('')+'</div>':''};
   $('flist').innerHTML=sec('Folders',l.filter(function(i){return i.k==='d'}))+sec('Files',l.filter(function(i){return i.k!=='d'}))||'<p>'+(query?'No matches.':'This folder is empty.')+'</p>'}
-function netInfo(x){var d=x.data,c={};d.nodes.forEach(function(n){c[n.type]=(c[n.type]||0)+1});return d.nodes.length+' devices ('+['router','switch','computer','phone'].filter(function(t){return c[t]}).map(function(t){return c[t]+' '+t+(c[t]>1?'s':'')}).join(', ')+'), '+d.links.length+' links'}
+function netInfo(x){var d=x.data,c={};d.nodes.forEach(function(n){c[n.type]=(c[n.type]||0)+1});return d.nodes.filter(function(n){return n.type!=='tap'}).length+' devices ('+['router','switch','computer','phone'].filter(function(t){return c[t]}).map(function(t){return c[t]+' '+t+(c[t]>1?'s':'')}).join(', ')+'), '+d.links.length+' links'}
 function netDetail(fd,x){return '<div class="fdoc"><h4>'+esc(x.file)+'</h4>'+(x.level?'<p><span class="lv" style="--lc:'+LVC[x.level]+'">'+x.level+'</span></p>':'')+'<p>'+esc(x.desc||'Saved network.')+'</p><p class="m">'+esc(netInfo(x))+(x.ts?'<br>Saved '+esc(stamp(x.ts)):'')+'</p><div class="r"><button data-ex="loadnet">'+sp('net',20)+' Open in NETWORK.EXE</button>'+(fd==='nets'?'<button data-ex="delnet">'+ic('trash')+' Delete</button>':'')+'</div></div>'}
 function expUI(){var d=hist[hi],f=folders().filter(function(x){return x[0]===d})[0],nf=NETF.filter(function(x){return x[0]===d})[0],
   nfile=nf&&typeof openF==='string'&&openF.indexOf('n:')===0?netFiles(d).filter(function(x){return x.file===openF.slice(2)})[0]:null,
@@ -1976,22 +2228,24 @@ var TESTNETS=[
    [[1,2,'wired'],[2,3,'wired'],[1,4,'wired'],[3,5,'wired'],[4,6,'wired'],[4,7,'wired'],[5,10,'wired'],[5,11,'wired'],[1,12,'wireless'],[2,8,'wireless'],[2,9,'wireless'],[3,13,'wireless']])}
 ];
 function loadNets(){return loadJ('nb-nets').filter(function(x){return x&&typeof x.file==='string'&&x.data&&Array.isArray(x.data.nodes)&&Array.isArray(x.data.links)})}
-function snap(){var W=wrap.clientWidth||600,H=wrap.clientHeight||300,ww=Math.max(1,W-124),hh=Math.max(1,H-110);
-  return {v:1,nodes:nodes.map(function(n){var o={id:n.id,type:n.type,nx:+((n.x-62)/ww).toFixed(4),ny:+((n.y-38)/hh).toFixed(4),name:n.name};
+function snap(){var W=Math.max.apply(0,[wrap.clientWidth||600].concat(nodes.map(function(n){return n.x+62}))),H=Math.max.apply(0,[wrap.clientHeight||300].concat(nodes.map(function(n){return n.y+72}))),ww=Math.max(1,W-124),hh=Math.max(1,H-110);
+  return {v:1,nodes:nodes.map(function(n){var o={id:n.id,type:n.type,fwd:n.fwd,hub:n.hub,px:n.x,py:n.y,nx:+((n.x-62)/ww).toFixed(4),ny:+((n.y-38)/hh).toFixed(4),name:n.name};
     if(n.type==='router'){o.prefix=n.prefix;o.ds=n.ds;o.de=n.de;o.max=n.max;o.internet=n.internet}
-    else if(n.type!=='switch'){o.mode=n.mode;o.ip=n.ip;if(n.fw)o.fw={mode:n.fw.mode,rules:n.fw.rules.slice(),hidden:!!n.fw.hidden}}
-    return o}),links:links.map(function(l){return {a:l.a,b:l.b,kind:l.kind}})}}
+    else if(n.type!=='switch'){o.mode=n.mode;o.ip=n.ip;if(n.fw)o.fw={mode:n.fw.mode,rules:n.fw.rules.slice(),hidden:!!n.fw.hidden,on:fwOn(n.fw)}}
+    return o}),links:links.map(function(l){return {a:l.a,b:l.b,kind:l.kind,off:!!l.off}})}}
 function loadNetData(d){var W=wrap.clientWidth||600,H=wrap.clientHeight||300,ww=Math.max(1,W-124),hh=Math.max(1,H-110),ids={},mx=0;
-  closeOS();closeChooser();
+  stopPings();closeOS();closeChooser();
   nodes=[];links=[];sims=[];drops=[];fx.innerHTML='';sel=null;selType=null;linkFrom=null;pkey='';counts={router:0,switch:0,computer:0,phone:0};
   d.nodes.forEach(function(q){if(!TYPES[q.type])return;
     var n={id:q.id,type:q.type,x:Math.round(62+Math.max(0,Math.min(1,+q.nx||0))*ww),y:Math.round(38+Math.max(0,Math.min(1,+q.ny||0))*hh),name:String(q.name||TYPES[q.type]).slice(0,20)};
     if(q.type==='router'){if(q.prefix&&okPrefix(q.prefix))n.prefix=q.prefix;if(q.ds)n.ds=q.ds;if(q.de)n.de=q.de;if(q.max)n.max=q.max;n.internet=q.internet!==false}
-    else if(q.type!=='switch'){n.mode=q.mode==='manual'?'manual':'auto';n.ip=q.ip||'';var f=q.fw||{};n.fw={mode:f.mode==='white'?'white':'black',rules:(f.rules||[]).filter(function(r){return !validRule(String(r))}).slice(0,30),hidden:!!f.hidden};n.inbox=[];n.term=[]}
+    else if(q.type!=='switch'){n.mode=q.mode==='manual'?'manual':'auto';n.ip=q.ip||'';var f=q.fw||{};n.fw={mode:f.mode==='white'?'white':'black',rules:(f.rules||[]).filter(function(r){return !validRule(String(r))}).slice(0,30),hidden:!!f.hidden};n.fw.on=typeof f.on==='boolean'?f.on:n.fw.rules.length>0;n.inbox=[];n.term=[]}
+    if(+q.px>0&&+q.py>0){n.x=+q.px;n.y=+q.py}
+    if(typeof q.fwd==='boolean')n.fwd=q.fwd;if(q.hub)n.hub=true;
     ids[n.id]=1;mx=Math.max(mx,n.id);counts[n.type]++;nodes.push(n)});
-  d.links.forEach(function(l){if(ids[l.a]&&ids[l.b]&&l.a!==l.b)links.push({id:0,a:l.a,b:l.b,kind:l.kind==='wireless'?'wireless':'wired'})});
+  d.links.forEach(function(l){if(ids[l.a]&&ids[l.b]&&l.a!==l.b)links.push({id:0,a:l.a,b:l.b,kind:l.kind==='wireless'?'wireless':'wired',off:!!l.off})});
   uid=mx+1;links.forEach(function(l){l.id=uid++});
-  tool='select';fit();render()}
+  tool='select';$('scroll').scrollTo(0,0);fit();render()}
 var nfMode='';
 function nfShow(t,body,btn){$('nftitle').textContent=t;$('nfbody').innerHTML=body;$('nfbtn').innerHTML=btn;$('nfile').hidden=false}
 function nfHide(){$('nfile').hidden=true;nfMode=''}
@@ -2024,11 +2278,12 @@ function topoList(d){
   var found=topoShape(d);if(found.length)return found;
   return topoShape({nodes:d.nodes.filter(function(n){return n.type!=='router'}),links:d.links})}
 function topoShape(d){var adj={},type={},res={};d.nodes.forEach(function(n){adj[n.id]=[];type[n.id]=n.type});
-  d.links.forEach(function(l){if(adj[l.a]&&adj[l.b]&&l.a!==l.b&&adj[l.a].indexOf(l.b)<0){adj[l.a].push(l.b);adj[l.b].push(l.a)}});
+  d.links.forEach(function(l){if(!l.off&&adj[l.a]&&adj[l.b]&&l.a!==l.b&&adj[l.a].indexOf(l.b)<0){adj[l.a].push(l.b);adj[l.b].push(l.a)}});
   var seen={},end=function(i){return type[i]==='computer'||type[i]==='phone'},deg=function(i){return adj[i].length};
   d.nodes.forEach(function(n){if(seen[n.id])return;var comp=[],q=[n.id];seen[n.id]=1;
     while(q.length){var c=q.pop();comp.push(c);adj[c].forEach(function(o){if(!seen[o]){seen[o]=1;q.push(o)}})}
     var nl=comp.filter(function(i){return deg(i)>1}),lf=comp.filter(function(i){return deg(i)===1}),ends=comp.filter(end).length;
+    if(nl.length&&ends>=3&&nl.every(function(i){return type[i]==='tap'})&&nl.reduce(function(a,i){return a+adj[i].filter(function(o){return deg(o)>1}).length},0)/2===nl.length-1)res.bus=1;
     if(nl.length===1&&(type[nl[0]]==='switch'||type[nl[0]]==='router')&&lf.length>=3&&lf.every(end))res.star=1;
     if(nl.length>=3&&ends>=3){var nn=function(i){return adj[i].filter(function(o){return deg(o)>1})};
       if(nl.every(function(i){return nn(i).length<=2})){var e2=nl.reduce(function(a,i){return a+nn(i).length},0)/2;
@@ -2052,12 +2307,12 @@ function takePhoto(){
   for(q=Math.floor(x0/28)*28;q<x0+w;q+=28){g.beginPath();g.moveTo(q+.5,y0);g.lineTo(q+.5,y0+h);g.stroke()}
   for(q=Math.floor(y0/28)*28;q<y0+h;q+=28){g.beginPath();g.moveTo(x0,q+.5);g.lineTo(x0+w,q+.5);g.stroke()}
   g.lineWidth=3;g.lineCap='round';
-  links.forEach(function(l){var a=node(l.a),b=node(l.b);if(!a||!b)return;g.strokeStyle=l.kind==='wired'?ink:wf;g.setLineDash(l.kind==='wired'?[]:[7,6]);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()});
+  links.forEach(function(l){var a=node(l.a),b=node(l.b);if(!a||!b)return;g.strokeStyle=l.kind==='wired'?ink:wf;g.setLineDash(l.off?[2,9]:l.kind==='wired'?[]:[7,6]);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()});
   g.setLineDash([]);g.font='600 13px "JetBrains Mono",monospace';g.textAlign='center';
   nodes.forEach(function(n){var rows=sprites()[n.type],o=Math.floor((16-rows.length)/2);
     rows.forEach(function(r,j){for(var i=0;i<16;i++){var ch=r.charAt(i);if(ch==='.')continue;g.fillStyle=ch==='+'?paper:ch==='a'?t1:ch==='b'?t2:ink;g.fillRect(n.x-24+i*3,n.y-24+(j+o)*3,3,3)}});
     g.lineWidth=4;g.strokeStyle=bg;g.fillStyle=ink;var nm=n.name.length>12?n.name.slice(0,11)+'…':n.name;g.strokeText(nm,n.x,n.y+48);g.fillText(nm,n.x,n.y+48);
-    if(n.type!=='switch'){g.font='500 11px "JetBrains Mono",monospace';var ip=n.addr||'no IP';g.strokeText(ip,n.x,n.y+62);g.fillText(ip,n.x,n.y+62);g.font='600 13px "JetBrains Mono",monospace'}});
+    if(n.type!=='switch'&&n.type!=='tap'){g.font='500 11px "JetBrains Mono",monospace';var ip=n.addr||'no IP';g.strokeText(ip,n.x,n.y+62);g.fillText(ip,n.x,n.y+62);g.font='600 13px "JetBrains Mono",monospace'}});
   var d=snap(),ts=Date.now(),rec={id:'p'+ts,file:pname(ts),ts:ts,img:c.toDataURL('image/jpeg',.82),data:d,topos:topoList(d)};
   all.push(rec);savePhotos(all);
   if(!loadPhotos().some(function(p){return p.id===rec.id})){toast('Could not save the photo. Browser storage is full or blocked.');return}
@@ -2125,9 +2380,10 @@ var QUIZ={'network 1':{to:'network 2',q:[['Which port does HTTPS use by default?
   'network 2':{to:'network 1',q:[['Which port does DNS use?','53'],['How many bits are in a MAC address?','48'],['Which OSI layer does a switch mainly work at? Answer with a number.','2'],['Which port does SSH use?','22']]}};
 var CLUES=['Nothing comes before my answer.','My answer follows the opening one.','Only one answer comes after mine.','My answer closes the key.'],qSig='',qMsg='';
 function subCount(){return Object.keys(TOPON).filter(function(k){return chal.subs[k]&&chal.subs[k].up}).length}
-function lockOf(k){var need={post:1,ping:2,quiz:3}[k];if(!need||isAdmin()||subCount()>=need)return '';
+function lockOf(k){var need={post:1,ping:2,fast:2,quiz:3}[k];if(!need||isAdmin()||subCount()>=need)return '';
   return need===1?'Locked. Submit 1 challenge photo in Challenges to unlock.':'Locked. Submit '+(need===3?'all 3':need)+' challenge photos in Challenges to unlock ('+subCount()+' of '+need+' done).'}
-function lockSync(){['post','ping','quiz'].forEach(function(k){var t=lockOf(k),hide=k==='quiz'&&isAdmin();
+function lockSync(){var fk=bar.querySelector('[data-tool=fast]'),ft=lockOf('fast');fk.classList.toggle('locked',!!ft);if(ft){fk.setAttribute('data-lock',ft);$('fast').hidden=true}else fk.removeAttribute('data-lock');
+  ['post','ping','quiz'].forEach(function(k){var t=lockOf(k),hide=k==='quiz'&&isAdmin();
     [$('icons').querySelector('[data-open='+k+']'),startEl.querySelector('[data-open='+k+']')].forEach(function(b){if(!b)return;b.hidden=hide;b.classList.toggle('locked',!!t);
       if(t){b.setAttribute('data-lock',t);b.setAttribute('aria-disabled','true');b.setAttribute('aria-description',t);if(b.classList.contains('dico')&&!b.querySelector('i'))b.insertAdjacentHTML('beforeend','<i></i>')}
       else{b.removeAttribute('data-lock');b.removeAttribute('aria-disabled');b.removeAttribute('aria-description');var i=b.querySelector('i');if(i)i.remove()}});
