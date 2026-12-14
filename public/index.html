@@ -306,7 +306,7 @@ html:root[data-theme=hazard]{--s1:#1f9aa8;--s2:#c8468c;--s3:#3a9e55;--s4:#6474e8
 #netbody #wrap{background:transparent}
 .bar .btn{-webkit-tap-highlight-color:transparent}
 svg#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:1}
-.foot #spd,.foot #dropbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:118px}
+.foot #spd,.foot #dropbtn,#rngbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:118px}
 .task[hidden]{display:none}
 .got{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:6px 0}
 .got h3{margin:0;font-size:20px}
@@ -314,7 +314,7 @@ svg#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;over
 .got td{overflow-wrap:anywhere}
 .wb .got button{min-width:140px;min-height:48px;font-weight:700}
 .tbl .pb1{min-height:36px}
-@media(max-width:640px){.foot{gap:8px 10px}.foot #spd,.foot #dropbtn{min-width:0;padding:0 8px}.foot .lg svg{width:20px}}
+@media(max-width:640px){.foot{gap:8px 10px}.foot #spd,.foot #dropbtn,#rngbtn{min-width:0;padding:0 8px}.foot .lg svg{width:20px}}
 #hbody .page>svg{width:100%;max-width:360px;border:3px solid #1d1a2e;shape-rendering:crispEdges}
 #hbody .b1 .page>svg,#hbody .b9 .page>svg{border-radius:14px}
 #hbody .b7 .page>svg{border-radius:50% / 22%}
@@ -637,9 +637,11 @@ input.loss[type=range]::-moz-range-thumb{width:12px;height:22px;background:var(-
 /* fixed footer: text never moves the buttons */
 .foot{display:grid;grid-template-columns:minmax(0,1fr) 140px 140px;gap:8px 14px;align-items:center}
 .foot #status{grid-column:1;display:grid;align-content:safe center;height:44px;min-width:0;overflow-y:auto;line-height:1.3;overflow-wrap:anywhere}
-.foot #spd,.foot #dropbtn{width:100%;min-width:0;justify-content:center;white-space:nowrap}
+.foot #spd,.foot #dropbtn,#rngbtn{width:100%;min-width:0;justify-content:center;white-space:nowrap}
 .foot .lgs{grid-column:1/-1;display:flex;gap:16px;align-items:center;white-space:nowrap}
 @media(max-width:640px){.foot{grid-template-columns:1fr 1fr;gap:8px 10px}.foot #status{grid-column:1/-1;height:36px}}
+.foot{grid-template-columns:minmax(0,1fr) 124px 124px 124px;column-gap:8px}
+@media(max-width:640px){.foot{grid-template-columns:repeat(3,minmax(0,1fr))}.foot #spd,.foot #dropbtn,.foot #rngbtn{font-size:12px;padding:0 4px;gap:4px}}
 /* undo, redo and zoom */
 #ztools{position:absolute;left:6px;bottom:6px;z-index:6;display:flex;gap:4px}
 #ztools button{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;background:var(--paper);color:var(--ink);border:2px solid var(--ink);font:700 14px 'JetBrains Mono',monospace;cursor:pointer;box-shadow:2px 2px 0 rgba(0,0,0,.3)}
@@ -670,6 +672,7 @@ input.loss[type=range]::-moz-range-thumb{width:12px;height:22px;background:var(-
   <span id="status">Select tool</span>
   <button id="spd" type="button" aria-label="Simulation speed"></button>
   <button id="dropbtn" type="button"></button>
+  <button id="rngbtn" type="button"></button>
   <div class="lgs">
   <span class="lg"><svg viewBox="0 0 30 8"><line x1="0" y1="4" x2="30" y2="4" stroke="var(--wire)" stroke-width="3"/></svg><i data-ic="cable"></i>Wired</span>
   <span class="lg"><svg viewBox="0 0 30 8"><line x1="0" y1="4" x2="30" y2="4" stroke="var(--wifi)" stroke-width="3" stroke-dasharray="5 4"/></svg><i data-ic="wifi"></i>Wireless</span>
@@ -792,11 +795,11 @@ linkIcon();
 [['remove','Remove','M10 10l28 28M38 10L10 38'],['fast','Fast ping','M28 4L10 28h12l-3 16 19-26H26z']].forEach(function(q){var b=document.createElement('button');b.className='btn';b.dataset.tool=q[0];b.innerHTML='<svg viewBox="0 0 48 48"><path d="'+q[2]+'" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/></svg>'+q[1];bar.insertBefore(b,bar.querySelector('[data-tool=clear]'))});
 var fsrc=null,fmsg='';
 function fastOpen(){sel=null;selType=null;linkFrom=null;closeChooser();render();fsrc=null;fmsg='';$('fast').hidden=false;fastUI()}
-function lanOf(id){return nodes.filter(function(n){return n.type!=='tap'&&(n.type==='router'?n.id===id:n.type==='switch'?(gatewayOf(n)||{}).id===id:n.gw===id)})}
+function lanOf(id){return nodes.filter(function(n){return n.type!=='tap'&&(isGw(n)?n.id===id:n.type==='switch'?(gatewayOf(n)||{}).id===id:n.gw===id)})}
 function lanLink(a,b){var cable=routerLinked(a.id,b.id),net=a.internet&&b.internet;if(!cable&&!net)return ['none','Disconnected'];
   var t=0,x=0,ends=function(n){return n.type==='computer'||n.type==='phone'};lanOf(a.id).filter(ends).forEach(function(p){lanOf(b.id).filter(ends).forEach(function(q){t+=2;x+=(blocked(p,q)?1:0)+(blocked(q,p)?1:0)})});
   var how=cable?'by cable':'over internet';return t&&x===t?['block','Blocked by firewalls']:x?['part','Connected '+how+', partly blocked']:['ok','Connected '+how]}
-function fastUI(){var rs=nodes.filter(function(n){return n.type==='router'}),loose=nodes.filter(function(n){return n.type!=='router'&&n.type!=='tap'&&(n.type==='switch'?!gatewayOf(n):n.gw===null)});
+function fastUI(){var rs=nodes.filter(isGw),loose=nodes.filter(function(n){return !isGw(n)&&n.type!=='tap'&&(n.type==='switch'?!gatewayOf(n):n.gw===null)});
   var row=function(n){return '<button data-f="'+n.id+'"'+(fsrc===n.id?' class="on"':'')+(n.type==='switch'?' disabled':'')+'>'+esc(n.name)+'<br><small>'+esc(n.type==='switch'?'switch':n.addr||'no IP')+'</small></button>'};
   var con=function(a,b){var c=lanLink(a,b);return '<div class="conn '+c[0]+'"><i></i>'+c[1]+'</div>'};
   var h='<button data-f="x">Close</button> <b>Fast ping</b><p>'+esc(fmsg||(fsrc?'Now tap the device to ping.':'Tap the sender, then the target.'))+'</p><div class="lans">'+rs.map(function(r,i){return (i?con(rs[i-1],r):'')+'<div class="lan"><b>'+esc(r.name)+' LAN</b><small>'+esc(r.prefix)+'.x · internet '+(r.internet?'on':'off')+'</small>'+lanOf(r.id).map(row).join('')+'</div>'}).join('')+'</div>';
@@ -819,6 +822,9 @@ function opts(a,b){
   return ['wired','wireless'];
 }
 function addLink(a,b,kind){
+  if(kind==='wireless'){var A=node(a),B=node(b),ap=isGw(A)?A:isGw(B)?B:null;
+    if(ap&&ap.type==='phone'&&ap.hs.lock){flashMsg('That hotspot needs a password. Join it from the Wi-Fi app.');return}
+    if(apart(A,B)>rangeOf(ap||A))flashMsg('Too far for Wi-Fi. Move them closer to connect.')}
   if(kind==='wired'){var f=[node(a),node(b)].filter(function(n){return portsUsed(n)>=portsOf(n)})[0];if(f){flashMsg('No free port on '+f.name+' ('+portsOf(f)+' ports)');return}}
   links.push({id:uid++,a:a,b:b,kind:kind});sfx('link');sel=links[links.length-1].id;selType='link'}
 function closeChooser(){chooser.style.display='none';pending=null}
@@ -832,11 +838,11 @@ var flash='',osId=null,app=null,btab='net',osAt=0,os=document.getElementById('os
 function flashMsg(t){flash=t;setTimeout(function(){flash='';updateStatus()},3000)}
 function portsOf(n){return n.type==='router'?2:n.type==='switch'?6:99}
 function portsUsed(n){return links.filter(function(l){return l.kind==='wired'&&!l.off&&(l.a===n.id||l.b===n.id)}).length}
-function gwOf(x){return x.type==='router'?x.id:x.gw}
+function gwOf(x){return isGw(x)?x.id:x.gw}
 function vis(x){return !(x.fw&&x.fw.hidden)}
 function byTarget(q){q=q.trim().toLowerCase();for(var i=0;i<nodes.length;i++){var x=nodes[i];if(x.type!=='switch'&&x.type!=='tap'&&((x.addr&&x.addr===q)||x.name.toLowerCase()===q))return x}return null}
-function routerLinked(a,b){var seen={},q=[a];seen[a]=1;while(q.length){var c=q.shift();if(c===b)return true;links.forEach(function(l){var o=l.off?null:l.a===c?l.b:(l.b===c?l.a:null);if(o===null||seen[o])return;var m=node(o);if(m&&(m.type==='router'||m.type==='switch'||m.type==='tap'||m.ring)){seen[o]=1;q.push(o)}})}return false}
-function l2(a,b){var seen={},q=[a.id];seen[a.id]=1;while(q.length){var c=q.shift();for(var i=0;i<links.length;i++){var l=links[i],o=l.off?null:l.a===c?l.b:(l.b===c?l.a:null);if(o===null||seen[o])continue;seen[o]=1;if(o===b.id)return true;var m=node(o);if(m&&(m.type==='switch'||m.type==='tap'||m.ring))q.push(o)}}return false}
+function routerLinked(a,b){var seen={},q=[a];seen[a]=1;while(q.length){var c=q.shift();if(c===b)return true;links.forEach(function(l){var o=l.off||l.far?null:l.a===c?l.b:(l.b===c?l.a:null);if(o===null||seen[o])return;var m=node(o);if(m&&(isGw(m)||m.type==='switch'||m.type==='tap'||m.ring)){seen[o]=1;q.push(o)}})}return false}
+function l2(a,b){var seen={},q=[a.id];seen[a.id]=1;while(q.length){var c=q.shift();for(var i=0;i<links.length;i++){var l=links[i],o=l.off||l.far?null:l.a===c?l.b:(l.b===c?l.a:null);if(o===null||seen[o])continue;seen[o]=1;if(o===b.id)return true;var m=node(o);if(m&&(m.type==='switch'||m.type==='tap'||m.ring))q.push(o)}}return false}
 function netOf(x){return (x.addr||'').split('.').slice(0,3).join('.')}
 function macOf(n){return '02:50:57:00:00:'+('0'+n.id.toString(16)).slice(-2)}
 function sameLan(a,b){return l2(a,b)||(gwOf(a)!==null&&gwOf(a)===gwOf(b))}
@@ -870,7 +876,7 @@ function pingRound(src,q){var l=targets(src,q);if(!l)return pingOne(src,q);if(!l
   var o=[],sent=false;l.forEach(function(t){var r=pingOne(src,t.addr||t.name);o=o.concat(r.lines);sent=sent||!!r.sent});return {lines:o,sent:sent}}
 
 /* ===== status icons, canvas badges, terminal styling ===== */
-var PXC={g:'#2fb36a',w:'#fff',b:'#2f6fe0',r:'#d62828',y:'#c9ced8'};
+var PXC={g:'#2fb36a',w:'#fff',b:'#2f6fe0',r:'#d62828',y:'#c9ced8',e:'#a8a8b0'};
 function pxRects(rows){var o='';rows.forEach(function(r,y){for(var x=0;x<r.length;x++){var c=r.charAt(x);if(c==='.')continue;o+='<rect x="'+x+'" y="'+y+'" width="1.02" height="1.02"'+(c==='#'?' class="pxk"':' fill="'+PXC[c]+'"')+'/>'}});return o}
 function pxSvg(rows,sc,cls){return '<svg class="px'+(cls?' '+cls:'')+'" viewBox="0 0 '+rows[0].length+' '+rows.length+'" width="'+rows[0].length*sc+'" height="'+rows.length*sc+'" shape-rendering="crispEdges" aria-hidden="true">'+pxRects(rows)+'</svg>'}
 function scl(px){return px>=24?3:px>=14?2:1.5}
@@ -949,9 +955,9 @@ function runCmd(n,raw){var a=raw.trim().split(' ').filter(Boolean),c=(a[0]||'').
   else if(c)o=['Unknown command: '+c+' (type help)'];
   n.term=n.term.concat([ps1(n)+raw],o);
 }
-var PHONE=['netinfo','firewall','settings','email','files','loss'],PC=['terminal','firewall','settings','browser','files','loss'],MAX=5,mailId=1,logs=[];
+var PHONE=['netinfo','wifi','hotspot','firewall','settings','email','files','loss'],PC=['terminal','wifi','firewall','settings','browser','files','loss'],MAX=5,mailId=1,logs=[];
 function appsOf(n){return n.type==='phone'?PHONE:PC}
-var APPS={netinfo:['','Net info'],email:['','Email'],terminal:['>_','Terminal'],firewall:['🛡','Firewall'],settings:['⚙','Settings'],browser:['🌐','Browser'],files:['','Files']};
+var APPS={netinfo:['','Net info'],email:['','Email'],terminal:['>_','Terminal'],firewall:['🛡','Firewall'],settings:['⚙','Settings'],browser:['🌐','Browser'],files:['','Files'],wifi:['','Wi-Fi'],hotspot:['','Hotspot']};
 function devRow(d){return `<div class='r'><input data-f='dname' data-id='${d.id}' value='${esc(d.name)}' aria-label='Name'><select data-f='dmode' data-id='${d.id}'><option value='auto'${d.mode==='auto'?' selected':''}>Auto (DHCP)</option><option value='manual'${d.mode==='manual'?' selected':''}>Manual</option></select>${d.mode==='manual'?`<input data-f='dip' data-id='${d.id}' value='${esc(d.ip)}' placeholder='IP address' aria-label='IP address'>`:''}<span class='m'>${esc(d.addr||'no IP')}${vis(d)?'':' (hidden)'}${d.warn?' ⚠ '+esc(d.warn):''}</span></div>`}
 function appHTML(n){
   var g=n.gw!==null?node(n.gw):null;
@@ -969,6 +975,8 @@ function appHTML(n){
     return h+(others.length?others.map(devRow).join(''):`<div class='m'>No other devices.</div>`)}
   if(n.type==='phone')btab=app==='email'?'mail':'net';
   if(app==='loss')return lossHTML(n);
+  if(app==='wifi')return wifiHTML(n);
+  if(app==='hotspot')return hotspotHTML(n);
   var tabs=n.type==='phone'?'':`<div class='r'><button data-act='tab' data-t='net'${btab==='net'?' class="on"':''}>Network info</button><button data-act='tab' data-t='mail'${btab==='mail'?' class="on"':''}>Mail (${n.inbox.length})</button></div>`;
   if(btab==='mail'){var inbox=n.inbox.length?n.inbox.slice().reverse().map(function(m){return `<details class='mail'><summary>${ic('mail')} <b>${esc(m.sub)}</b> from ${esc(m.from)}</summary><pre>${esc(m.body)}</pre></details>`}).join(''):`<div class='m'>Inbox is empty.</div>`;
     return `${tabs}<h4>${ic('mail')}Inbox</h4>${inbox}<h4>${ic('send')}New message</h4><div class='col'><input id='mto' placeholder='To: IP address or device name'><input id='msub' placeholder='Subject'><textarea id='mbody' rows='4' placeholder='Message'></textarea><div class='r'><button data-act='send'>${ic('send')}Send</button><span id='mstat' class='m'>${esc(n.mstat||'')}</span></div></div>`}
@@ -1021,6 +1029,7 @@ os.addEventListener('click',function(e){
   else if(a==='fadd'){var v=document.getElementById('fnew').value.split(' ').join(''),err=validRule(v);if(err){document.getElementById('fmsg').textContent=err;return}if(n.fw.rules.indexOf(v)<0)n.fw.rules.push(v);delete n.ui.vals.fnew;renderOS()}
   else if(a==='frm'){n.fw.rules.splice(+b.dataset.i,1);renderOS()}
   else if(a==='send')sendMail(n);
+  else if(a==='wscan'||a==='wdis'||a==='wjoin'||a==='wconn')wifiAct(n,a,b.dataset.id);
   else if(a==='ping'){var q=b.dataset.q||document.getElementById('pto').value.trim(),ps=document.getElementById('pstat');if(!q){ps.textContent='Enter an IP address or name.';return}if(b.dataset.loop)q='-t '+q;var res=doPing(n,q);n.term=n.term.concat([ps1(n)+'ping '+q],res.lines);if(!res.sent)ps.textContent=res.lines[res.lines.length-1]}
   else if(a==='ok'){sims=sims.filter(function(s){return s.id!==+b.dataset.sim});sel=null;selType=null;render();renderOS()}
 });
@@ -1028,7 +1037,8 @@ os.addEventListener('click',function(e){var b=e.target.closest('[data-unban]'),n
 os.addEventListener('change',function(e){
   var t=e.target,f=t.dataset.f,n=node(osId);if(t.dataset.mi&&n){n.ui.sel[t.dataset.mi]=t.checked;renderOS();return}if(!f||!n)return;delete n.ui.vals[fkey(t)];
   var d=t.dataset.id?node(+t.dataset.id):null,v=t.value,x=Math.round(+v);
-  if(f==='fmode')n.fw.mode=v;
+  if(/^hs/.test(f))hotspotSet(n,f,v,t.checked);
+  else if(f==='fmode')n.fw.mode=v;
   else if(f==='fon')n.fw.on=t.checked;
   else if(f==='fhide')n.fw.hidden=t.checked;
   else if(d&&f==='dname'){d.name=v.trim().slice(0,20)||d.name}
@@ -1044,20 +1054,96 @@ os.addEventListener('change',function(e){
 });
 os.addEventListener('keydown',function(e){
   if(e.key==='Escape'){closeOS();return}
+  if(e.key==='Enter'&&e.target.id==='wpw'){var j=os.querySelector('[data-act=wconn]');if(j){osAt=0;j.click()}return}
   if(e.key==='Enter'&&e.target.id==='tcmd'&&node(osId))delete node(osId).ui.vals.tcmd;
   if(e.key==='Enter'&&e.target.id==='tcmd'){var n=node(osId);if(!n)return;runCmd(n,e.target.value);renderOS()}
   if(e.key==='Enter'&&e.target.id==='fnew'){var b=os.querySelector('[data-act=fadd]');if(b)b.click()}
 });
 var DEFP=['192.168.192','192.67.100','172.16.10','10.0.1','10.0.2','10.0.3'];
+/* ===== Wi-Fi: range, scanning and phone hotspots ===== */
+var RANGE=300,HSRANGE=220,allRange=false;try{allRange=localStorage.getItem('nb-ranges')==='on'}catch(x){}
+function isGw(n){return !!n&&(n.type==='router'||(n.type==='phone'&&!!n.hs&&n.hs.on))}
+function rangeOf(n){return n.type==='phone'&&isGw(n)?HSRANGE:RANGE}
+function apart(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+/* a wireless link stops carrying anything once its two ends are too far apart */
+function markRange(){links.forEach(function(l){l.far=false;if(l.kind!=='wireless')return;var a=node(l.a),b=node(l.b);if(!a||!b)return;l.far=apart(a,b)>rangeOf(isGw(a)?a:b)})}
+function ssidOf(ap){return ap.type==='router'?ap.name:ap.hs.ssid}
+function wifiLinks(n){return links.filter(function(l){if(l.kind!=='wireless'||(l.a!==n.id&&l.b!==n.id))return false;return isGw(node(l.a===n.id?l.b:l.a))})}
+function dropWifi(n){links=links.filter(function(l){return !(l.kind==='wireless'&&(l.a===n.id||l.b===n.id))})}
+/* three signal tiers, by how far out in the range a device sits */
+var TIERS=[{name:'Strong',bars:3,rate:1,ms:0},{name:'Fair',bars:2,rate:.6,ms:6},{name:'Weak',bars:1,rate:.3,ms:20}];
+function tierIx(n,ap){var k=apart(n,ap)/rangeOf(ap);return k<=.5?0:k<=.75?1:2}
+function tierOf(n,ap){return TIERS[tierIx(n,ap)]}
+function mbps(n,ap){return (ap.type==='phone'&&isGw(ap)?[100,45,10]:[300,120,30])[tierIx(n,ap)]}
+function metres(v){return Math.max(1,Math.round(v/10))}
+function linkEnds(l){var a=node(l.a),b=node(l.b);return isGw(a)?[b,a]:[a,b]}
+function bars(n,ap){var c=tierOf(n,ap).bars,o='';for(var i=0;i<3;i++)o+='<rect x="'+(i*5)+'" y="'+(8-i*4)+'" width="4" height="'+(4+i*4)+'" fill="currentColor" opacity="'+(i<c?1:.2)+'"/>';return '<svg width="14" height="12" viewBox="0 0 14 12" role="img" aria-label="Signal '+c+' of 3">'+o+'</svg>'}
+function wifiBetween(a,b){return links.filter(function(l){return l.kind==='wireless'&&!l.off&&((l.a===a&&l.b===b)||(l.a===b&&l.b===a))})[0]}
+/* a packet crawls over a weak link and races over a strong one */
+function legRate(s){var pts=s.ids.map(node),len=[],tot=0,i;if(s.lost)return 1;
+  for(i=1;i<pts.length;i++){var d=Math.max(1,apart(pts[i-1],pts[i]));len.push(d);tot+=d}
+  var at=Math.min(1,s.p)*tot;for(i=0;i<len.length-1&&at>len[i];i++)at-=len[i];
+  var l=wifiBetween(s.ids[i],s.ids[i+1]);if(!l)return 1;var e=linkEnds(l);return tierOf(e[0],e[1]).rate}
+function wifiDelay(ids){var ms=0;for(var i=1;i<ids.length;i++){var l=wifiBetween(ids[i-1],ids[i]);if(l){var e=linkEnds(l);ms+=tierOf(e[0],e[1]).ms}}return ms}
+function rows(list){return '<table class="tbl">'+list.map(function(r){return '<tr><th>'+r[0]+'</th><td>'+r[1]+'</td></tr>'}).join('')+'</table>'}
+/* everything about one network, as this device sees it */
+function netRows(n,ap){var t=tierOf(n,ap);
+  return [['Signal',bars(n,ap)+' '+t.name],['Speed',mbps(n,ap)+' Mbps'],['Added delay','+'+t.ms+' ms'],['Distance',metres(apart(n,ap))+' m of '+metres(rangeOf(ap))+' m range'],
+    ['Type',ap.type==='phone'?'Phone hotspot':'Router'],['Security',ap.type==='phone'&&ap.hs.lock?'Closed (password)':'Open'],['Internet',ap.internet?'Online':'Offline']]}
+function wifiHTML(n){
+  if(isGw(n))return '<h4>Wi-Fi</h4><p class="m">This phone is sharing its hotspot. Turn the hotspot off to join a network.</p>';
+  var mine=wifiLinks(n),h='<h4>Wi-Fi</h4>';
+  h+=mine.length?mine.map(function(l){var ap=node(l.a===n.id?l.b:l.a),up=!l.far&&!l.off;
+    var info=up?netRows(n,ap).concat([['IP address',esc(n.addr||'none')],['Subnet mask','255.255.255.0'],['Gateway',esc(ap.addr||'none')],['MAC address',macOf(n)]])
+      :[['Signal',l.far?'None':'Link disconnected'],['Distance',metres(apart(n,ap))+' m of '+metres(rangeOf(ap))+' m range']];
+    return '<div class="r"><b>'+esc(ssidOf(ap))+'</b><span class="m">'+(l.far?'Out of range: no connection':l.off?'Disconnected':'Connected')+'</span><button data-act="wdis">Disconnect</button></div>'+rows(info)}).join(''):'<p class="m">Not connected.</p>';
+  h+='<div class="r"><button data-act="wscan"'+(n.ui.scan==='busy'?' disabled':'')+'>'+(n.ui.scan==='busy'?'Scanning…':'Scan for networks')+'</button></div>';
+  if(n.ui.scan!=='done')return h;
+  var found=nodes.filter(function(a){return a!==n&&isGw(a)&&apart(a,n)<=rangeOf(a)}).sort(function(a,b){return apart(a,n)-apart(b,n)});
+  if(!found.length)return h+'<p class="m">No networks in range. Move closer to a router or hotspot.</p>';
+  return h+found.map(function(a){var lock=a.type==='phone'&&a.hs.lock,on=mine.some(function(l){return l.a===a.id||l.b===a.id});
+    return '<div class="r">'+bars(n,a)+'<b>'+esc(ssidOf(a))+'</b>'+(on?'<span class="m">Connected</span>':'<button data-act="wjoin" data-id="'+a.id+'">Connect</button>')+'</div>'+
+      (on?'':rows(netRows(n,a)))+
+      (lock&&n.ui.join===a.id&&!on?'<div class="r"><input id="wpw" type="password" placeholder="Password" maxlength="30" aria-label="Password"><button data-act="wconn" data-id="'+a.id+'">Join</button></div>':'')}).join('')+
+    '<p class="m">Closer is better: Strong within half the range, Fair up to three quarters, Weak beyond that.</p><p class="m" role="status">'+esc(n.ui.wmsg||'')+'</p>'}
+function wifiAct(n,a,id){
+  var ap=id?node(+id):null;n.ui.wmsg='';
+  if(a==='wscan'){n.ui.scan='busy';n.ui.join=null;sfx('ping');setTimeout(function(){if(!n.ui)return;n.ui.scan='done';if(osId===n.id&&app==='wifi')renderOS()},900);return renderOS()}
+  if(a==='wdis'){dropWifi(n);sfx('leave')}
+  else if(ap&&isGw(ap)){
+    var lock=ap.type==='phone'&&ap.hs.lock;
+    if(a==='wjoin'&&lock){n.ui.join=ap.id;delete n.ui.vals.wpw;renderOS();var i=$('wpw');if(i)i.focus();return}
+    if(lock&&($('wpw')||{}).value!==ap.hs.pass){n.ui.wmsg='Wrong password.';sfx('error');return renderOS()}
+    if(apart(ap,n)>rangeOf(ap)){n.ui.wmsg='That network is out of range.';sfx('error');return renderOS()}
+    dropWifi(n);links.push({id:uid++,a:ap.id,b:n.id,kind:'wireless'});n.ui.join=null;delete n.ui.vals.wpw;sfx('join')}
+  render();renderOS()}
+function hsOf(n){return n.hs||{on:false,ssid:(n.name+' hotspot').slice(0,24),lock:false,pass:''}}
+function hotspotHTML(n){var s=hsOf(n),who=links.filter(function(l){return s.on&&l.kind==='wireless'&&(l.a===n.id||l.b===n.id)});
+  return '<h4>Hotspot</h4><div class="r"><label class="sw big"><input type="checkbox" data-f="hson"'+(s.on?' checked':'')+' aria-label="Hotspot on or off"><span class="swt"></span></label><b>Hotspot '+(s.on?'ON':'OFF')+'</b></div>'+
+    '<div class="col"><label>Name<input data-f="hsname" maxlength="24" value="'+esc(s.ssid)+'"></label><label>Type<select data-f="hssec"><option value="open"'+(s.lock?'':' selected')+'>Open</option><option value="lock"'+(s.lock?' selected':'')+'>Closed (password)</option></select></label>'+
+    (s.lock?'<label>Password (8 or more characters)<input data-f="hspass" maxlength="30" autocomplete="off" value="'+esc(s.pass)+'"></label>':'')+'</div><p class="m" role="status">'+esc(n.hsmsg||'Turning it on leaves Wi-Fi and shares this phone’s mobile data.')+'</p>'+
+    (s.on?'<h4>Connected devices ('+who.length+')</h4>'+who.map(function(l){var m=node(l.a===n.id?l.b:l.a);return '<div class="m">'+esc(m.name)+' · '+(l.far?'out of range':esc(m.addr||'no IP')+' · '+tierOf(m,n).name+' · '+mbps(m,n)+' Mbps')+'</div>'}).join(''):'')}
+function hotspotSet(n,f,v,checked){
+  var s=Object.assign({},hsOf(n)),was=s.on;n.hsmsg='';
+  if(f==='hson')s.on=checked;else if(f==='hsname')s.ssid=v.trim().slice(0,24)||s.ssid;else if(f==='hssec')s.lock=v==='lock';else if(f==='hspass')s.pass=v.slice(0,30);
+  if(s.on&&s.lock&&s.pass.length<8){s.on=false;n.hsmsg='Set a password of 8 or more characters, then turn the hotspot on.'}
+  /* a new name, type or password, or switching off, disconnects everyone */
+  if((was&&(!s.on||f!=='hson'))||(!was&&s.on))dropWifi(n);
+  n.hs=s;
+  if(s.on&&!was){var used=nodes.filter(function(x){return x!==n&&isGw(x)}).map(function(x){return x.prefix}),k=43;while(used.indexOf('192.168.'+k)>=0)k++;n.prefix='192.168.'+k;n.ds=2;n.de=254;n.max=10;n.internet=true;sfx('on')}}
+/* faint circles showing how far each signal reaches */
+function rangeHTML(){return nodes.filter(function(n){return n.showR||(allRange&&isGw(n))}).map(function(n){
+  return [1,.75,.5].map(function(k){return '<circle cx="'+n.x+'" cy="'+n.y+'" r="'+(rangeOf(n)*k)+'" fill="var(--wifi)" fill-opacity=".045" stroke="var(--wifi)" stroke-opacity=".3" stroke-width="2" stroke-dasharray="4 6" pointer-events="none"/>'}).join('')}).join('')}
+function rangeUI(){var b=$('rngbtn');b.innerHTML=ic('wifi',16)+'Ranges '+(allRange?'on':'off');b.setAttribute('aria-pressed',allRange)}
 function okOct(s){return /^\d{1,3}$/.test(s)&&+s<=255}
 function okPrefix(s){var p=s.split('.');return p.length===3&&p.every(okOct)}
 function okIP(s){var p=s.split('.');return p.length===4&&p.every(okOct)}
-function defPrefix(n){var used=nodes.filter(function(x){return x.type==='router'&&x.prefix}).map(function(x){return x.prefix});for(var i=0;i<DEFP.length;i++)if(used.indexOf(DEFP[i])<0)return DEFP[i];return '10.'+n.id+'.0'}
+function defPrefix(n){var used=nodes.filter(function(x){return isGw(x)&&x.prefix}).map(function(x){return x.prefix});for(var i=0;i<DEFP.length;i++)if(used.indexOf(DEFP[i])<0)return DEFP[i];return '10.'+n.id+'.0'}
 function gatewayOf(d){
   var seen={},q=[d.id];seen[d.id]=1;
   while(q.length){var c=q.shift();
-    for(var i=0;i<links.length;i++){var l=links[i],o=l.off?null:l.a===c?l.b:(l.b===c?l.a:null);if(o===null||seen[o])continue;seen[o]=1;var m=node(o);if(!m)continue;
-      if(m.type==='router')return m;
+    for(var i=0;i<links.length;i++){var l=links[i],o=l.off||l.far?null:l.a===c?l.b:(l.b===c?l.a:null);if(o===null||seen[o])continue;seen[o]=1;var m=node(o);if(!m)continue;
+      if(isGw(m))return m;
       if(m.type==='switch'||m.type==='tap'||m.ring)q.push(o);}}
   return null;
 }
@@ -1070,13 +1156,14 @@ function ringPath(src,dst){if(!src.ring||wiredTo(src.id).length!==2)return null;
   var area=c.reduce(function(a,id,i){var p=node(id),q=node(c[(i+1)%c.length]);return a+p.x*q.y-q.x*p.y},0);if(area<0)c=[c[0]].concat(c.slice(1).reverse());
   var x=c.indexOf(dst.id);return x<1?null:{out:c.slice(0,x+1),back:c.slice(x).concat(src.id),all:c}}
 function compute(){
+  markRange();
   nodes.forEach(function(n){n.ring=n.fwd!==undefined?n.fwd:n.type==='computer'&&onLoop(n)});
-  nodes.forEach(function(n){if(!n.mode)n.mode='auto';if(n.ip===undefined)n.ip='';if(n.type==='router'){if(!n.prefix)n.prefix=defPrefix(n);if(!n.ds)n.ds=2;if(!n.de)n.de=254;if(!n.max)n.max=50;if(n.internet===undefined)n.internet=true}if((n.type==='computer'||n.type==='phone')&&!n.fw){n.fw={mode:'black',rules:[],hidden:false,on:false};n.inbox=[];n.term=[]}});
+  nodes.forEach(function(n){if(!n.mode)n.mode='auto';if(n.ip===undefined)n.ip='';if(isGw(n)){if(!n.prefix)n.prefix=defPrefix(n);if(!n.ds)n.ds=2;if(!n.de)n.de=254;if(!n.max)n.max=50;if(n.internet===undefined)n.internet=true}if((n.type==='computer'||n.type==='phone')&&!n.fw){n.fw={mode:'black',rules:[],hidden:false,on:false};n.inbox=[];n.term=[]}});
   var devs=[];
   nodes.forEach(function(n){n.warn='';n.addr=null;n.gw=null;
-    if(n.type==='router')n.addr=n.prefix+'.1';
+    if(isGw(n))n.addr=n.prefix+'.1';
     else if(n.type!=='switch'&&n.type!=='tap'){devs.push(n);var g=gatewayOf(n);n.gw=g?g.id:null}});
-  nodes.forEach(function(r){if(r.type!=='router')return;
+  nodes.forEach(function(r){if(!isGw(r))return;
     var mem=devs.filter(function(d){return d.gw===r.id}),used={};used[r.addr]=1;mem.forEach(function(d,i){if(i>=r.max){d.gw=null;d.warn='Router full (max '+r.max+' devices)'}});mem=mem.filter(function(d){return d.gw===r.id});r.count=mem.length;
     mem.forEach(function(d){if(d.mode==='manual'&&okIP(d.ip))used[d.ip]=1});
     var auto=mem.filter(function(d){return d.mode!=='manual'});
@@ -1100,6 +1187,7 @@ function inspector(){
     if(n&&n.type==='router')h=ic('globe',24)+'<label>Network (first three numbers)<input id="pf" value="'+esc(n.prefix)+'" aria-label="Network prefix"></label><label class="chk"><input type="checkbox" id="inet"'+(n.internet?' checked':'')+'> Internet</label>';
     else if(n&&n.type!=='switch'&&n.type!=='tap'){h=ic('tag',24)+'<label>IP mode<select id="md" aria-label="IP mode"><option value="auto"'+(n.mode==='auto'?' selected':'')+'>Auto (DHCP)</option><option value="manual"'+(n.mode==='manual'?' selected':'')+'>Manual IP</option></select></label>'+(n.mode==='manual'?'<label>IP address<input id="ipin" placeholder="192.168.1.10" value="'+esc(n.ip)+'" aria-label="IP address"></label>':'')}
     if(n&&(n.type==='computer'||n.type==='phone'))h+='<label class="chk sw"><input type="checkbox" id="fwd"'+(n.ring?' checked':'')+'><span class="swt" aria-hidden="true"></span>'+passIcon(n.ring,28)+' Pass traffic on <b class="pill '+(n.ring?'on':'off')+'">'+(n.ring?'ON':'OFF')+'</b></label>';
+    if(n&&/^(router|computer|phone)$/.test(n.type))h+='<label class="chk"><input type="checkbox" id="rng"'+(n.showR?' checked':'')+'> Show Wi-Fi range</label>';
     if(n&&n.type==='switch')h='<label class="chk"><input type="checkbox" id="hub"'+(n.hub?' checked':'')+'> Act as a hub</label>';
     if(n&&n.type!=='tap')h+=lossSlider('n:'+n.id,'Drop chance',n.loss||0,100,1);
     if(l)h=lossSlider('l:'+l.id,'Drop chance',l.loss||0,100,1);
@@ -1119,7 +1207,7 @@ cfg.addEventListener('input',function(e){var n=node(sel);if(!n)return;
   if(e.target.id==='pf'){var v=e.target.value.trim(),ok=okPrefix(v);e.target.style.borderColor=ok?'':'var(--a1)';if(ok)n.prefix=v.split('.').map(Number).join('.')}
   if(e.target.id==='ipin')n.ip=e.target.value.trim();
   render();});
-cfg.addEventListener('change',function(e){var n=node(sel);if(!n)return;if(e.target.id==='md'){n.mode=e.target.value;render()}if(e.target.id==='fwd'){n.fwd=e.target.checked;render()}if(e.target.id==='hub'){n.hub=e.target.checked}if(e.target.id==='inet'){n.internet=e.target.checked;render()}});
+cfg.addEventListener('change',function(e){var n=node(sel);if(!n)return;if(e.target.id==='rng'){n.showR=e.target.checked;render()}if(e.target.id==='md'){n.mode=e.target.value;render()}if(e.target.id==='fwd'){n.fwd=e.target.checked;render()}if(e.target.id==='hub'){n.hub=e.target.checked}if(e.target.id==='inet'){n.internet=e.target.checked;render()}});
 function fit(moved){
   var w=cv.clientWidth/Z,h=cv.clientHeight/Z;if(!w||!h)return;
   function cx(v){return Math.max(62,Math.min(w-62,v))}
@@ -1167,7 +1255,7 @@ document.getElementById('px').addEventListener('click',function(){sel=null;selTy
 });
 var BASE=0.2,sims=[],drops=[],simId=1,speed=1,SPEEDS=[0.5,1,2,4],TRIP=10000,raf=0,last=0,fx=$('fx'),spd=$('spd');
 var MAILPX=['################','##++++++++++++##','#+#++++++++++#+#','#++#++++++++#++#','#+++#++++++#+++#','#++++##++##++++#','#+++#++##++#+++#','#++#++++++++#++#','#+#++++++++++#+#','################'];
-function walk(a,b,pass){var prev={},q=[a];prev[a]=0;while(q.length){var c=q.shift();if(c===b){var p=[];while(c){p.unshift(c);c=prev[c]}return p}for(var i=0;i<links.length;i++){var l=links[i],o=l.off?null:l.a===c?l.b:(l.b===c?l.a:null);if(o===null||prev[o]!==undefined)continue;var m=node(o);if(o===b||(m&&(pass.indexOf(m.type)>=0||m.ring))){prev[o]=c;q.push(o)}}}return null}
+function walk(a,b,pass){var prev={},q=[a];prev[a]=0;while(q.length){var c=q.shift();if(c===b){var p=[];while(c){p.unshift(c);c=prev[c]}return p}for(var i=0;i<links.length;i++){var l=links[i],o=l.off||l.far?null:l.a===c?l.b:(l.b===c?l.a:null);if(o===null||prev[o]!==undefined)continue;var m=node(o);if(o===b||(m&&(pass.indexOf(m.type)>=0||m.ring))){prev[o]=c;q.push(o)}}}return null}
 function route(a,b){
   if(!reach(a,b))return null;
   if(l2(a,b))return {ids:walk(a.id,b.id,['switch','tap']),jump:-1};
@@ -1178,7 +1266,7 @@ function route(a,b){
   return {ids:A.concat(B),jump:A.length-1};
 }
 /* real flow: a cable tap repeats to every branch, a switch floods until it has learned the target, a router stops the frame */
-function legEnd(ids,i,step){for(var j=i+step;j>0&&j<ids.length-1;j+=step){var n=node(ids[j]);if(n&&n.type==='router')break}return ids[Math.max(0,Math.min(ids.length-1,j))]}
+function legEnd(ids,i,step){for(var j=i+step;j>0&&j<ids.length-1;j+=step){var n=node(ids[j]);if(isGw(n))break}return ids[Math.max(0,Math.min(ids.length-1,j))]}
 function floodPlan(ids){var seen={},edges=[],taps={},q=[],d=0,flooded=false,len=function(a,b){return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
   ids.forEach(function(id){seen[id]=1});
   ids.forEach(function(id,i){var n=node(id);if(i)d+=len(node(ids[i-1]),n);
@@ -1209,7 +1297,7 @@ function send(src,dst,kind,mail,lost){
 }
 function nodeCol(id){for(var i=sims.length-1;i>=0;i--){var s=sims[i];if(s.from===id||(s.to===id&&s.state==='done'))return s.c}return 0}
 function pendingFor(id){return null;sims.filter(function(s){return s.state==='done'&&(s.from===id||s.to===id)})[0]}
-function intact(s){for(var i=0;i<s.ids.length;i++){var a=node(s.ids[i]);if(!a)return false;if(!i)continue;var p=s.ids[i-1],b=node(p);if(i-1===s.jump){if(!a.internet||!b.internet)return false}else if(!links.some(function(l){return !l.off&&((l.a===p&&l.b===a.id)||(l.b===p&&l.a===a.id))}))return false}return true}
+function intact(s){for(var i=0;i<s.ids.length;i++){var a=node(s.ids[i]);if(!a)return false;if(!i)continue;var p=s.ids[i-1],b=node(p);if(i-1===s.jump){if(!a.internet||!b.internet)return false}else if(!links.some(function(l){return !l.off&&!l.far&&((l.a===p&&l.b===a.id)||(l.b===p&&l.a===a.id))}))return false}return true}
 function fail(s,why,line){
   var at=s.p>=1?[node(s.to).x,node(s.to).y-38]:s.pos;
   sfx('fail');shake();s.log.status='Failed';s.log.why=why;logUI();
@@ -1229,7 +1317,7 @@ function arrive(s){
     learn(s.ids);sfx('deliver');s.state='done';s.at=Date.now();shake();setTimeout(function(){var i=sims.indexOf(s);if(i>=0){sims.splice(i,1);render()}},2000);s.log.status='Delivered';logUI();
     var hops=s.ids.length-1;
     s.info={from:src.name+' ['+src.addr+']',to:dst.name+' ['+dst.addr+']',path:s.ids.map(function(i){return node(i).name}).join(' > '),hops:hops+(hops===1?' hop':' hops'),net:s.jump>=0};
-    if(s.kind==='ping')src.term.push('Reply from '+dst.addr+': time='+LAT[reach(src,dst)]+'ms');
+    if(s.kind==='ping')src.term.push('Reply from '+dst.addr+': time='+(LAT[reach(src,dst)]+wifiDelay(s.ids))+'ms');
     else{dst.inbox.push(s.mail);src.mstat='Message sent to '+dst.name+(s.jump>=0?' over the internet':'')+'.'}
     flashMsg((s.kind==='ping'?'Ping':'Mail')+' received by '+dst.name+'.');
   }
@@ -1256,7 +1344,7 @@ function step(now){
   var dt=Math.min(250,Math.max(0,now-last));last=now;raf=0;
   sims.slice().forEach(function(s){if(s.state!=='fly')return;
     if(!s.lost&&!intact(s)){fail(s,'The path was broken. Packet lost.','Destination host unreachable.');render();return}
-    s.p+=dt*speed/TRIP;if(lossTick(s))return;s.pos=place(s);if(s.p>=(s.lost?.5:1))arrive(s)});
+    s.p+=dt*speed*legRate(s)/TRIP;if(lossTick(s))return;s.pos=place(s);if(s.p>=(s.lost?.5:1))arrive(s)});
   drops=drops.filter(function(d){d.t-=dt;return d.t>0});
   drawFx();
   if(drops.length||sims.some(function(s){return s.state==='fly'}))kick(true);
@@ -1272,7 +1360,7 @@ function showGot(n,s){
 var LS={sent:0,ok:0,drop:0},sliding=false;
 APPS.loss=[pxSvg(['##########','#wwwr.www#','#bwr..wbw#','#wbwr.bww#','#wwr..wbw#','#wwwr..ww#','#wwr..www#','##########'],4),'Packets'];
 function lossSt(o){return o.st||(o.st={sent:0,rcvd:0,lost:0,pass:0,drop:0})}
-function lossLink(a,b){return links.filter(function(l){return !l.off&&((l.a===a&&l.b===b)||(l.a===b&&l.b===a))})[0]}
+function lossLink(a,b){return links.filter(function(l){return !l.off&&!l.far&&((l.a===a&&l.b===b)||(l.a===b&&l.b===a))})[0]}
 /* checkpoints of one trip: every device, and a random spot on every cable */
 function lossPoints(s){
   var p=s.ids.map(node),d=[0],i,o=[];
@@ -1362,7 +1450,7 @@ function setZoom(z){
 $('scroll').addEventListener('wheel',function(e){if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();setZoom(Z*Math.exp(-Math.max(-50,Math.min(50,e.deltaY))/300))},{passive:false});
 
 /* ===== undo and redo: each step keeps the objects and a copy of their settings, so mail and history survive ===== */
-var past=[],future=[],now=null,NKEYS=['id','type','name','x','y','mode','ip','prefix','ds','de','max','internet','fwd','hub','loss'],LKEYS=['id','a','b','kind','off','loss'];
+var past=[],future=[],now=null,NKEYS=['id','type','name','x','y','mode','ip','prefix','ds','de','max','internet','fwd','hub','loss','hs','showR'],LKEYS=['id','a','b','kind','off','loss'];
 function grab(o,keys){var d={};keys.forEach(function(k){d[k]=o[k]});return d}
 function capture(){
   var N=nodes.map(function(n){var d=grab(n,NKEYS);if(n.fw)d.fw={mode:n.fw.mode,rules:n.fw.rules.slice(),hidden:n.fw.hidden,on:n.fw.on};return {o:n,d:d}}),
@@ -1404,13 +1492,13 @@ setInterval(record,300);
 function spdUI(){spd.innerHTML=ic('ball',16)+'Speed '+speed+'x'}
 spd.addEventListener('click',function(){speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];spdUI()});
 spdUI();
-/* pixel network jacks: green with gold pins when in use, grey when free */
-var JACK=['#########','#ccccccc#','#cpcpcpc#','#ccccccc#','#ccccccc#','###ccc###','..#####..'];
+$('rngbtn').addEventListener('click',function(){allRange=!allRange;try{localStorage.setItem('nb-ranges',allRange?'on':'off')}catch(x){}rangeUI();render()});
+/* port jacks, drawn like the badges above computers: 2px pixels, ink outline. green = in use, grey = free */
+var JACK=['#####','#ccc#','#ccc#','##c##','.###.'];
 function portDots(n){if(n.type!=='router'&&n.type!=='switch')return '';var t=portsOf(n),u=portsUsed(n),o='';
-  for(var i=0;i<t;i++){var x0=Math.round((i-(t-1)/2)*10-4.5),used=i<u;
-    JACK.forEach(function(r,y){for(var x=0;x<r.length;){var c=r.charAt(x),e=x;while(r.charAt(e)===c)e++;
-      if(c!=='.')o+='<rect x="'+(x0+x)+'" y="'+(y-41)+'" width="'+(e-x)+'" height="1" fill="'+(c==='#'?'var(--ink)':c==='p'?(used?'#ffd43b':'#6d7280'):used?'#22a24a':'#d5d8de')+'"/>';x=e}})}
-  return '<g shape-rendering="crispEdges">'+o+'</g>'}
+  for(var i=0;i<t;i++){var c=i<u?'g':'e';
+    o+='<g transform="translate('+Math.round((i-(t-1)/2)*12-5)+' -29) scale(2)">'+pxRects(JACK.map(function(r){return r.replace(/c/g,c)}))+'</g>'}
+  return '<g shape-rendering="crispEdges"><title>'+u+' of '+t+' ports used</title>'+o+'</g>'}
 function prune(){nodes.slice().forEach(function(t){if(t.type!=='tap')return;var m=links.filter(function(l){return l.a===t.id||l.b===t.id});
   if(m.length===2&&!m[0].off===!m[1].off){var a=m[0].a===t.id?m[0].b:m[0].a,b=m[1].a===t.id?m[1].b:m[1].a;var A=node(a),B=node(b);if(a===b||Math.abs((B.x-A.x)*(t.y-A.y)-(B.y-A.y)*(t.x-A.x))/(Math.hypot(B.x-A.x,B.y-A.y)||1)>3||links.some(function(l){return (l.a===a&&l.b===b)||(l.a===b&&l.b===a)}))return;links.push({id:uid++,a:a,b:b,kind:'wired',off:m[0].off,loss:Math.max(m[0].loss||0,m[1].loss||0)})}else if(m.length)return;
   links=links.filter(function(l){return m.indexOf(l)<0});nodes.splice(nodes.indexOf(t),1);if(sel===t.id||(selType==='link'&&!links.some(function(l){return l.id===sel}))){sel=null;selType=null}})}
@@ -1426,27 +1514,27 @@ $('scroll').addEventListener('scroll',nav);
 $('nav').addEventListener('click',function(){var v=$('scroll');v.scrollTo({left:this.tx*Z-v.clientWidth/2,top:this.ty*Z-v.clientHeight/2,behavior:'smooth'})});
 var wiring='';
 function render(){
-  var w=links.map(function(l){return l.a+'-'+l.b+(l.off?'x':'')}).join();if(w!==wiring){wiring=w;nodes.forEach(function(n){delete n.mac;delete n.arp})}
+  var w=links.map(function(l){return l.a+'-'+l.b+(l.off||l.far?'x':'')}).join();if(w!==wiring){wiring=w;nodes.forEach(function(n){delete n.mac;delete n.arp})}
   if(linkFrom===null&&!pending)prune();
   compute();
   sims=sims.filter(function(s){return s.state!=='done'||(node(s.from)&&node(s.to))});
   Array.prototype.forEach.call(bar.querySelectorAll('.btn'),function(b){b.classList.toggle('on',b.dataset.tool===tool)});
   hint.style.display=nodes.length?'none':'block';
-  var h='';
+  var h=rangeHTML();
   links.forEach(function(l){
     var a=node(l.a),b=node(l.b);if(!a||!b)return;
     var on=selType==='link'&&sel===l.id,c=l.kind==='wired'?'var(--wire)':'var(--wifi)',d=l.kind==='wired'?'':' stroke-dasharray="7 6"';
-    if(l.off){c='#d62828';d=' stroke-dasharray="3 9"'}
+    if(l.off){c='#d62828';d=' stroke-dasharray="3 9"'}else if(l.far){c='#8b8b93';d=' stroke-dasharray="2 10"'}
     h+='<g data-link="'+l.id+'"><line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="transparent" stroke-width="18"/>'+
        (on?'<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="var(--accent)" stroke-width="8" stroke-opacity=".3" stroke-linecap="round"/>':'')+
-       '<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+c+'" stroke-width="3"'+d+' stroke-linecap="round"/>'+(l.off?'<text x="'+(a.x+b.x)/2+'" y="'+((a.y+b.y)/2+6)+'" text-anchor="middle" font-size="20" font-weight="700" fill="#d62828">✕</text>':'')+(l.loss&&!l.off?'<text class="ip" style="fill:#d62828" x="'+(a.x+b.x)/2+'" y="'+((a.y+b.y)/2-6)+'">'+l.loss+'% drop</text>':'')+'</g>';
+       '<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+c+'" stroke-width="3"'+d+' stroke-linecap="round"/>'+(l.off?'<text x="'+(a.x+b.x)/2+'" y="'+((a.y+b.y)/2+6)+'" text-anchor="middle" font-size="20" font-weight="700" fill="#d62828">✕</text>':'')+(l.kind==='wireless'&&!l.far&&!l.off?'<g transform="translate('+((a.x+b.x)/2-7)+' '+((a.y+b.y)/2-20)+')" style="color:var(--wifi)">'+bars(linkEnds(l)[0],linkEnds(l)[1])+'</g>':'')+(l.far&&!l.off?'<text class="ip" x="'+(a.x+b.x)/2+'" y="'+((a.y+b.y)/2-6)+'">out of range</text>':'')+(l.loss&&!l.off&&!l.far?'<text class="ip" style="fill:#d62828" x="'+(a.x+b.x)/2+'" y="'+((a.y+b.y)/2-6)+'">'+l.loss+'% drop</text>':'')+'</g>';
   });
   nodes.forEach(function(n){
     var on=(selType==='node'&&sel===n.id)||linkFrom===n.id;
     h+='<g class="node" data-id="'+n.id+'" transform="translate('+n.x+' '+n.y+')">'+
        (on?'<rect x="-34" y="-34" width="68" height="68" rx="14" fill="var(--accent)" fill-opacity=".12" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 3"/>':'')+
        (nodeCol(n.id)?'<path'+fade(n.id)+' d="M-28 -32h56v4h4v56h-4v4h-56v-4h-4v-56h4z" fill="var(--s'+nodeCol(n.id)+')" stroke="var(--ink)" stroke-width="2"/>':'')+
-       '<rect x="-30" y="-30" width="60" height="60" fill="transparent"/><g transform="translate(-24 -24)"'+(nodeCol(n.id)?' style="--paper:var(--s'+nodeCol(n.id)+')"':'')+'>'+icon(n.type)+'</g><text class="lbl" y="48">'+(n.type==='tap'?'':esc(n.name.length>12?n.name.slice(0,11)+'…':n.name))+'</text>'+ipLabel(n)+(n.loss?'<text class="ip" style="fill:#d62828" y="75">'+n.loss+'% drop</text>':'')+portDots(n)+badges(n)+(n.inbox&&n.inbox.length>=MAX?'<text y="-38" text-anchor="middle" font-size="12" font-weight="700" fill="#d62828">FULL</text>':'')+'</g>';
+       '<rect x="-30" y="-30" width="60" height="60" fill="transparent"/><g transform="translate(-24 -24)"'+(nodeCol(n.id)?' style="--paper:var(--s'+nodeCol(n.id)+')"':'')+'>'+icon(n.type)+'</g><text class="lbl" y="48">'+(n.type==='tap'?'':esc(n.name.length>12?n.name.slice(0,11)+'…':n.name))+'</text>'+ipLabel(n)+(n.loss?'<text class="ip" style="fill:#d62828" y="75">'+n.loss+'% drop</text>':'')+portDots(n)+badges(n)+(n.type==='phone'&&isGw(n)?'<text class="ip" y="-36">HOTSPOT</text>':'')+(n.inbox&&n.inbox.length>=MAX?'<text y="-38" text-anchor="middle" font-size="12" font-weight="700" fill="#d62828">FULL</text>':'')+'</g>';
   });
   cv.innerHTML=h;
   var show=sel!==null;
@@ -1534,7 +1622,9 @@ function plugEnd(d){var t=node(d.id);if(!t||t.type!=='tap')return;
 function end(e){pan=null;var d=drag;drag=null;if(d&&moved&&e.type==='pointerup'&&tool==='select')plugEnd(d);if(d&&moved&&e.type==='pointerup')sfx('drop');if(d&&!moved&&e.type==='pointerup'&&tool==='select'){var n=node(d.id);if(n&&(n.type==='computer'||n.type==='phone'))openOS(n.id)}}
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 function $(i){return document.getElementById(i)}
-function sprites(){return {tap:['......####......','.....#bbbb#.....','....#bbbbbb#....','....#bbbbbb#....','.....#bbbb#.....','......####......'],
+function sprites(){return {wlan:['....########....','..##aaaaaaaa##..','.#aaa######aaa#.','.####......####.','....########....','...#aaaaaaaa#...','...###....###...','......####......','......#aa#......','......####......'],
+ hot:['.....######.....','.#...#++++#...#.','#..#.#aaaa#.#..#','#.#..#aaaa#..#.#','#..#.#aaaa#.#..#','.#...#++++#...#.','.....#+##+#.....','.....######.....'],
+loss:['.##############.','.#aaaaaaaaaaaa#.','.##############.','.#++++++++++++#.','.#+####++####+#.','.#+#aa#++#aa#+#.','.#+####++####+#.','.#++++++++++++#.','.#++####++++++#.','.#++#aa#++++++#.','.##############.'],tap:['......####......','.....#bbbb#.....','....#bbbbbb#....','....#bbbbbb#....','.....#bbbb#.....','......####......'],
  music:['................','.....######.....','...##########...','..####++++####..','.###+######+###.','.##+########+##.','###+##aaaa##+###','###+##a##a##+###','###+##a##a##+###','###+##aaaa##+###','.##+########+##.','.###+######+###.','..####++++####..','...##########...','.....######.....','................'],
  quiz:['................','..############..','..#++++++++++#..','..#++aaaa++++#..','..#+a++++a+++#..','..#++++++a+++#..','..#++++aa++++#..','..#++++a+++++#..','..#++++++++++#..','..#++++a+++++#..','..############..'],
  egg:['......####......','....##++++##....','...#++++++++#...','..#++aa++++++#..','..#++aa+++bb+#..','.#++++++++bb++#.','.#+++++++++++++#','.#bb++++aa++++#.','.#bb++++aa++++#.','..#++++++++++#..','...##++++++##...','.....######.....'],
@@ -1835,7 +1925,7 @@ $('w-net').addEventListener('pointerdown',function(e){if(osId!==null&&!os.datase
 $('chips').addEventListener('click',function(e){if(e.target.closest('[data-stop]'))return stopPings();var b=e.target.closest('[data-scr]');if(b)openOS(+b.dataset.scr)});
 os.addEventListener('input',function(e){var n=node(osId),k=fkey(e.target);if(n&&n.ui&&k&&e.target.type!=='checkbox'&&e.target.tagName!=='SELECT')n.ui.vals[k]=e.target.value});
 os.addEventListener('scroll',function(e){var n=node(osId);if(n&&n.ui&&!os.dataset.got&&e.target.classList.contains('wb'))n.ui.scroll=e.target.scrollTop},true);
-APPS.files[0]=sp('files',40);
+APPS.files[0]=sp('files',40);APPS.wifi[0]=sp('wlan',40);APPS.hotspot[0]=sp('hot',40);rangeUI();APPS.loss[0]=sp('loss',40);
 logUI();/* terminal suggestions */
 function sugg(){var box=$('sug'),inp=$('tcmd'),n=node(osId);if(!box||!inp||!n)return;
   var all=['help','ips','ipconfig','clear'].concat(nodes.filter(function(x){return x!==n&&x.type!=='switch'&&x.type!=='tap'&&vis(x)&&x.addr&&reach(n,x)}).map(function(x){return 'ping '+x.name}));
@@ -2460,7 +2550,7 @@ var TESTNETS=[
 ];
 function loadNets(){return loadJ('nb-nets').filter(function(x){return x&&typeof x.file==='string'&&x.data&&Array.isArray(x.data.nodes)&&Array.isArray(x.data.links)})}
 function snap(){var W=Math.max.apply(0,[wrap.clientWidth||600].concat(nodes.map(function(n){return n.x+62}))),H=Math.max.apply(0,[wrap.clientHeight||300].concat(nodes.map(function(n){return n.y+72}))),ww=Math.max(1,W-124),hh=Math.max(1,H-110);
-  return {v:1,loss:BASE,nodes:nodes.map(function(n){var o={id:n.id,type:n.type,fwd:n.fwd,hub:n.hub,px:n.x,py:n.y,nx:+((n.x-62)/ww).toFixed(4),ny:+((n.y-38)/hh).toFixed(4),name:n.name};if(n.loss)o.loss=n.loss;
+  return {v:1,loss:BASE,nodes:nodes.map(function(n){var o={id:n.id,type:n.type,fwd:n.fwd,hub:n.hub,px:n.x,py:n.y,nx:+((n.x-62)/ww).toFixed(4),ny:+((n.y-38)/hh).toFixed(4),name:n.name};if(n.loss)o.loss=n.loss;if(n.showR)o.showR=true;if(n.hs){o.hs=n.hs;o.prefix=n.prefix}
     if(n.type==='router'){o.prefix=n.prefix;o.ds=n.ds;o.de=n.de;o.max=n.max;o.internet=n.internet}
     else if(n.type!=='switch'){o.mode=n.mode;o.ip=n.ip;if(n.fw)o.fw={mode:n.fw.mode,rules:n.fw.rules.slice(),hidden:!!n.fw.hidden,on:fwOn(n.fw)}}
     return o}),links:links.map(function(l){return {a:l.a,b:l.b,kind:l.kind,off:!!l.off,loss:l.loss||0}})}}
@@ -2473,11 +2563,16 @@ function loadNetData(d){var W=wrap.clientWidth||600,H=wrap.clientHeight||300,ww=
     else if(q.type!=='switch'){n.mode=q.mode==='manual'?'manual':'auto';n.ip=q.ip||'';var f=q.fw||{};n.fw={mode:f.mode==='white'?'white':'black',rules:(f.rules||[]).filter(function(r){return !validRule(String(r))}).slice(0,30),hidden:!!f.hidden};n.fw.on=typeof f.on==='boolean'?f.on:n.fw.rules.length>0;n.inbox=[];n.term=[]}
     if(+q.px>0&&+q.py>0){n.x=+q.px;n.y=+q.py}
     if(typeof q.fwd==='boolean')n.fwd=q.fwd;if(q.hub)n.hub=true;n.loss=Math.max(0,Math.min(100,+q.loss||0));
+    if(q.showR)n.showR=true;
+    if(q.type==='phone'&&q.hs){var H2=q.hs;n.hs={on:!!H2.on,ssid:String(H2.ssid||'Hotspot').slice(0,24),lock:!!H2.lock,pass:String(H2.pass||'').slice(0,30)};if(q.prefix&&okPrefix(q.prefix))n.prefix=q.prefix;n.ds=2;n.de=254;n.max=10;n.internet=true}
     ids[n.id]=1;mx=Math.max(mx,n.id);counts[n.type]++;nodes.push(n)});
   d.links.forEach(function(l){if(ids[l.a]&&ids[l.b]&&l.a!==l.b)links.push({id:0,a:l.a,b:l.b,kind:l.kind==='wireless'?'wireless':'wired',off:!!l.off,loss:Math.max(0,Math.min(100,+l.loss||0))})});
   BASE=typeof d.loss==='number'?Math.max(0,Math.min(20,d.loss)):0.2;LS={sent:0,ok:0,drop:0};
   uid=mx+1;links.forEach(function(l){l.id=uid++});
-  tool='select';$('scroll').scrollTo(0,0);fit();render()}
+  tool='select';$('scroll').scrollTo(0,0);fit();
+  /* built-in layouts stretch with the screen, so keep their wireless devices within reach */
+  if(d.nodes.every(function(q){return !q.px}))links.forEach(function(l){if(l.kind!=='wireless')return;var a=node(l.a),b=node(l.b),ap=isGw(a)?a:b,c=ap===a?b:a,dist=apart(ap,c),max=rangeOf(ap)*.9;if(dist>max){c.x=ap.x+(c.x-ap.x)*max/dist;c.y=ap.y+(c.y-ap.y)*max/dist}});
+  render()}
 var nfMode='';
 function nfShow(t,body,btn){$('nftitle').textContent=t;$('nfbody').innerHTML=body;$('nfbtn').innerHTML=btn;$('nfile').hidden=false}
 function nfHide(){$('nfile').hidden=true;nfMode=''}
