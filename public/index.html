@@ -306,7 +306,7 @@ html:root[data-theme=hazard]{--s1:#1f9aa8;--s2:#c8468c;--s3:#3a9e55;--s4:#6474e8
 #netbody #wrap{background:transparent}
 .bar .btn{-webkit-tap-highlight-color:transparent}
 svg#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:1}
-.foot #spd{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:118px}
+.foot #spd,.foot #dropbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:118px}
 .task[hidden]{display:none}
 .got{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:6px 0}
 .got h3{margin:0;font-size:20px}
@@ -314,7 +314,7 @@ svg#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;over
 .got td{overflow-wrap:anywhere}
 .wb .got button{min-width:140px;min-height:48px;font-weight:700}
 .tbl .pb1{min-height:36px}
-@media(max-width:640px){.foot{gap:8px 10px}.foot #spd{min-width:0;padding:0 8px}.foot .lg svg{width:20px}}
+@media(max-width:640px){.foot{gap:8px 10px}.foot #spd,.foot #dropbtn{min-width:0;padding:0 8px}.foot .lg svg{width:20px}}
 #hbody .page>svg{width:100%;max-width:360px;border:3px solid #1d1a2e;shape-rendering:crispEdges}
 #hbody .b1 .page>svg,#hbody .b9 .page>svg{border-radius:14px}
 #hbody .b7 .page>svg{border-radius:50% / 22%}
@@ -626,6 +626,27 @@ html:root[data-theme=marigold]{--wall:url("data:image/svg+xml,%3Csvg%20xmlns%3D%
 .term .tl.bad{color:var(--tbad);border-left:3px solid var(--tbad);padding-left:6px;background:color-mix(in srgb,var(--tbad) 12%,transparent)}
 .dico{position:relative}
 .dico.nt::after{content:"";position:absolute;top:6px;right:8px;width:12px;height:12px;box-sizing:border-box;background:#d62828;border:2px solid var(--ink,#222)}
+/* pixel drop-rate sliders */
+.lossbox{display:flex;flex-direction:column;gap:6px;width:100%;margin:10px 0}
+.lossbox output{font-weight:700}
+input.loss[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;min-height:14px!important;padding:0!important;margin:6px 0;cursor:pointer}
+input.loss[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:26px;background:var(--on);border:2px solid var(--ink);border-radius:0;box-shadow:2px 2px 0 rgba(0,0,0,.3)}
+input.loss[type=range]::-moz-range-thumb{width:12px;height:22px;background:var(--on);border:2px solid var(--ink);border-radius:0}
+.lg1.dropped{border-style:dashed!important}
+.lg1.dropped small{display:block;font-size:12px;opacity:.75}
+/* fixed footer: text never moves the buttons */
+.foot{display:grid;grid-template-columns:minmax(0,1fr) 140px 140px;gap:8px 14px;align-items:center}
+.foot #status{grid-column:1;display:grid;align-content:safe center;height:44px;min-width:0;overflow-y:auto;line-height:1.3;overflow-wrap:anywhere}
+.foot #spd,.foot #dropbtn{width:100%;min-width:0;justify-content:center;white-space:nowrap}
+.foot .lgs{grid-column:1/-1;display:flex;gap:16px;align-items:center;white-space:nowrap}
+@media(max-width:640px){.foot{grid-template-columns:1fr 1fr;gap:8px 10px}.foot #status{grid-column:1/-1;height:36px}}
+/* undo, redo and zoom */
+#ztools{position:absolute;left:6px;bottom:6px;z-index:6;display:flex;gap:4px}
+#ztools button{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;background:var(--paper);color:var(--ink);border:2px solid var(--ink);font:700 14px 'JetBrains Mono',monospace;cursor:pointer;box-shadow:2px 2px 0 rgba(0,0,0,.3)}
+#ztools [data-z=reset]{width:56px}
+#ztools button:disabled{opacity:.4;cursor:default}
+.lgtop{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.lgtop button:disabled{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
@@ -637,6 +658,7 @@ html:root[data-theme=marigold]{--wall:url("data:image/svg+xml,%3Csvg%20xmlns%3D%
   <div id="scroll"><div id="world"><svg id="cv"></svg><svg id="fx" aria-hidden="true"></svg></div></div>
   <button id="nav" type="button" hidden></button>
   <div id="chips"></div>
+  <div id="ztools"><button type="button" data-z="undo" aria-label="Undo" title="Undo (Ctrl+Z)"></button><button type="button" data-z="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"></button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="reset" aria-label="Reset zoom">100%</button><button type="button" data-z="in" aria-label="Zoom in">+</button></div>
   <div id="hint">Pick a device above, then tap the canvas to place it.<br>Use Link to connect two devices.</div>
   <div id="chooser"><div>Link type</div><div class="row"><button data-k="wired">Wired</button><button data-k="wireless">Wireless</button><button data-k="x">Cancel</button></div></div>
 </div>
@@ -647,8 +669,11 @@ html:root[data-theme=marigold]{--wall:url("data:image/svg+xml,%3Csvg%20xmlns%3D%
 <div class="foot">
   <span id="status">Select tool</span>
   <button id="spd" type="button" aria-label="Simulation speed"></button>
+  <button id="dropbtn" type="button"></button>
+  <div class="lgs">
   <span class="lg"><svg viewBox="0 0 30 8"><line x1="0" y1="4" x2="30" y2="4" stroke="var(--wire)" stroke-width="3"/></svg><i data-ic="cable"></i>Wired</span>
   <span class="lg"><svg viewBox="0 0 30 8"><line x1="0" y1="4" x2="30" y2="4" stroke="var(--wifi)" stroke-width="3" stroke-dasharray="5 4"/></svg><i data-ic="wifi"></i>Wireless</span>
+  </div>
 </div>
 </div></section>
 <section class='w95 sm' id='w-log' data-k='log' hidden><header class='wtitle'><b>TRAFFIC.LOG</b><span class='wctl'><button data-wa='min' aria-label='Minimise'>_</button><button data-wa='max' aria-label='Maximise'>□</button><button data-wa='close' aria-label='Close'>X</button></span></header><div class='wbody pad' id='lbody'></div></section>
@@ -737,7 +762,7 @@ function icon(t){
   if(t==='computer')return '<rect x="5" y="6" width="38" height="25" rx="3" '+s+'/><path d="M24 31v6M13 40h22" '+s+' fill="none"/>';
   return '<rect x="14" y="2" width="20" height="44" rx="5" '+s+'/><path d="M20 8h8" '+s+' fill="none"/><circle cx="24" cy="40" r="2" fill="'+c+'"/>';
 }
-var nodes=[],links=[],tool='select',sel=null,selType=null,linkFrom=null,pending=null,uid=1,counts={router:0,switch:0,computer:0,phone:0};
+var Z=1,nodes=[],links=[],tool='select',sel=null,selType=null,linkFrom=null,pending=null,uid=1,counts={router:0,switch:0,computer:0,phone:0};
 var cv=document.getElementById('cv'),bar=document.getElementById('bar'),status=document.getElementById('status'),insp=document.getElementById('insp'),nm=document.getElementById('nm'),chooser=document.getElementById('chooser'),hint=document.getElementById('hint'),wrap=document.getElementById('wrap');
 var NS='http://www.w3.org/2000/svg';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -884,10 +909,28 @@ function termLine(l){
   return '<div class="tl'+(k?' '+k:'')+'">'+h+'</div>'}
 setInterval(function(){var e=$('tps'),n=node(osId);if(e&&n)e.innerHTML=psHTML(n)},1000);
 function stopPings(){loops.forEach(clearInterval);loops=[];chips()}
-function doPing(src,q){var m=/^-t\s+(.+)$/i.exec(q.trim());if(!m)return pingRound(src,q.trim());
-  var id=src.id,to=m[1],r=pingRound(src,to);
-  loops.push(setInterval(function(){var n=node(id);if(!n)return stopPings();if(sims.filter(function(s){return s.from===id&&s.state==='fly'}).length>=12)return;quiet=true;pingRound(n,to);quiet=false;n.term=n.term.slice(-100)},3000));chips();
-  return {lines:['Looping ping to '+to+'. Type stop to end.'].concat(r.lines),sent:r.sent}}
+/* countdown above each device with a running timer */
+var timers=[],timerShown=false;
+function timerFx(){var soon={},h='';
+  timers=timers.filter(function(t){return loops.indexOf(t.h)>=0});
+  timers.forEach(function(t){var v=Math.max(1,Math.ceil((t.next-Date.now())/1000));if(!soon[t.id]||v<soon[t.id])soon[t.id]=v});
+  Object.keys(soon).forEach(function(k){var n=node(+k);if(!n)return;var txt=soon[k]+'s',w=txt.length*7+10;
+    h+='<g style="pointer-events:none"><rect x="'+(n.x-w/2)+'" y="'+(n.y-56)+'" width="'+w+'" height="15" fill="var(--bg)" stroke="var(--ink)" stroke-width="2" shape-rendering="crispEdges"/><text x="'+n.x+'" y="'+(n.y-45)+'" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">'+txt+'</text></g>'});
+  return h}
+setInterval(function(){if(timers.length||timerShown){drawFx();timerShown=timers.length>0}},250);
+function doPing(src,q){q=q.trim();if(q.charAt(0)!=='-')return pingRound(src,q);
+  var m=/^((?:-t\s+|-[in]\s+\S+\s+)+)([^-].*)$/i.exec(q),sec=3,count=0,bad=!m;
+  if(m)m[1].replace(/-([in])\s+(\S+)/gi,function(x,k,v){var num=+v;if(k.toLowerCase()==='i'){if(num>=1&&num<=3600)sec=num;else bad=true}else if(num>=1&&num<=1000&&num%1===0)count=num;else bad=true});
+  if(bad)return {lines:['Usage: ping [-t] [-i seconds] [-n count] <target>','Seconds: 1 to 3600. Count: 1 to 1000.']};
+  var id=src.id,to=m[2],r=pingRound(src,to),left=count-1,h;
+  if(count===1)return r;
+  var tm={id:id,sec:sec,next:Date.now()+sec*1000};
+  h=setInterval(function(){tm.next=Date.now()+sec*1000;var n=node(id);if(!n)return stopPings();if(sims.filter(function(s){return s.from===id&&s.state==='fly'}).length>=12)return;
+    quiet=true;var res=pingRound(n,to);quiet=false;n.term=n.term.concat(res.sent?[]:res.lines);
+    if(count&&--left<1){clearInterval(h);loops.splice(loops.indexOf(h),1);n.term.push('Timer to '+to+' finished: '+count+' sends.');chips()}
+    n.term=n.term.slice(-100);if(osId===id&&app==='terminal')renderOS()},sec*1000);
+  tm.h=h;loops.push(h);timers.push(tm);chips();
+  return {lines:['Pinging '+to+' every '+sec+'s'+(count?', '+count+' times':'')+'. Type stop to end.'].concat(r.lines),sent:r.sent}}
 function pingOne(src,q){if(!src.addr)return {lines:['This device has no IP address.']};var t=byTarget(q);if(!t){logAdd('ping',[src],'Failed','Could not find host '+q);return {lines:['Ping request could not find host '+q+'.']}}var o=['Pinging '+t.name+(t.addr?' ['+t.addr+']':'')];
   if(t===src){logAdd('ping',[src],'Delivered');o.push('Reply from '+t.addr+': time=0ms');return {lines:o}}
   var why=whyNot(src,t);if(why){logAdd('ping',[src,t],'Failed',why);logUI();shake();sfx('fail');flashMsg(why);o.push('Destination host unreachable.',why);return {lines:o}}
@@ -897,16 +940,16 @@ function pingOne(src,q){if(!src.addr)return {lines:['This device has no IP addre
   o.push('Packet on its way...');return {lines:o,sent:true}}
 function runCmd(n,raw){var a=raw.trim().split(' ').filter(Boolean),c=(a[0]||'').toLowerCase(),arg=a.slice(1).join(' '),o=[],g=n.gw!==null?node(n.gw):null;
   if(c==='clear'){n.term=[];return}
-  if(c==='help')o=['help      list commands','ips       list devices you can reach','ping X    ping a name, IP, all, 2-10 or a,b,c','ping -t X keep pinging X (stop to end)','ipconfig  show this device’s network settings','arp       show learned MAC addresses','clear     clear the screen'];
+  if(c==='help')o=['help      list commands','ips       list devices you can reach','ping X    ping a name, IP, all, 2-10 or a,b,c','ping -t X keep pinging X (stop to end)','ping -i 5 X       send to X every 5 seconds','ping -i 5 -n 10 X send 10 times, 5 seconds apart','stop      end all timers','ipconfig  show this device’s network settings','arp       show learned MAC addresses','clear     clear the screen'];
   else if(c==='ips'){var l=nodes.filter(function(x){return x!==n&&x.type!=='switch'&&x.type!=='tap'&&vis(x)&&x.addr&&(reach(n,x)===1||reach(n,x)===2)});o=l.length?l.map(function(x){return x.addr+'  '+x.name+' ('+TYPES[x.type].toLowerCase()+')'}):['No other devices reachable.']}
   else if(c==='arp'){o=Object.keys(n.arp||{}).map(function(k){var x=node(+k);return x?x.addr+'  '+macOf(x):''}).filter(Boolean);if(!o.length)o=['ARP table is empty. Ping something first.']}
-  else if(c==='stop'){stopPings();o=['Looping pings stopped.']}
-  else if(c==='ping')o=arg?doPing(n,arg).lines:['Usage: ping [-t] <ip, name, all or range>'];
+  else if(c==='stop'){stopPings();o=['Timed pings stopped.']}
+  else if(c==='ping')o=arg?doPing(n,arg).lines:['Usage: ping [-t] [-i seconds] [-n count] <ip, name, all or range>'];
   else if(c==='ipconfig')o=['IP address : '+(n.addr||'none'),'Mask       : 255.255.255.0','Gateway    : '+(g?g.addr:'none')];
   else if(c)o=['Unknown command: '+c+' (type help)'];
   n.term=n.term.concat([ps1(n)+raw],o);
 }
-var PHONE=['netinfo','firewall','settings','email','files'],PC=['terminal','firewall','settings','browser','files'],MAX=5,mailId=1,logs=[];
+var PHONE=['netinfo','firewall','settings','email','files','loss'],PC=['terminal','firewall','settings','browser','files','loss'],MAX=5,mailId=1,logs=[];
 function appsOf(n){return n.type==='phone'?PHONE:PC}
 var APPS={netinfo:['','Net info'],email:['','Email'],terminal:['>_','Terminal'],firewall:['🛡','Firewall'],settings:['⚙','Settings'],browser:['🌐','Browser'],files:['','Files']};
 function devRow(d){return `<div class='r'><input data-f='dname' data-id='${d.id}' value='${esc(d.name)}' aria-label='Name'><select data-f='dmode' data-id='${d.id}'><option value='auto'${d.mode==='auto'?' selected':''}>Auto (DHCP)</option><option value='manual'${d.mode==='manual'?' selected':''}>Manual</option></select>${d.mode==='manual'?`<input data-f='dip' data-id='${d.id}' value='${esc(d.ip)}' placeholder='IP address' aria-label='IP address'>`:''}<span class='m'>${esc(d.addr||'no IP')}${vis(d)?'':' (hidden)'}${d.warn?' ⚠ '+esc(d.warn):''}</span></div>`}
@@ -925,6 +968,7 @@ function appHTML(n){
     var others=nodes.filter(function(x){return x!==n&&x.gw===g.id});
     return h+(others.length?others.map(devRow).join(''):`<div class='m'>No other devices.</div>`)}
   if(n.type==='phone')btab=app==='email'?'mail':'net';
+  if(app==='loss')return lossHTML(n);
   var tabs=n.type==='phone'?'':`<div class='r'><button data-act='tab' data-t='net'${btab==='net'?' class="on"':''}>Network info</button><button data-act='tab' data-t='mail'${btab==='mail'?' class="on"':''}>Mail (${n.inbox.length})</button></div>`;
   if(btab==='mail'){var inbox=n.inbox.length?n.inbox.slice().reverse().map(function(m){return `<details class='mail'><summary>${ic('mail')} <b>${esc(m.sub)}</b> from ${esc(m.from)}</summary><pre>${esc(m.body)}</pre></details>`}).join(''):`<div class='m'>Inbox is empty.</div>`;
     return `${tabs}<h4>${ic('mail')}Inbox</h4>${inbox}<h4>${ic('send')}New message</h4><div class='col'><input id='mto' placeholder='To: IP address or device name'><input id='msub' placeholder='Subject'><textarea id='mbody' rows='4' placeholder='Message'></textarea><div class='r'><button data-act='send'>${ic('send')}Send</button><span id='mstat' class='m'>${esc(n.mstat||'')}</span></div></div>`}
@@ -932,6 +976,7 @@ function appHTML(n){
   return `${tabs}<table class='tbl'><tr><th>${ic('tag')} IP address</th><td>${esc(n.addr||'none')}</td></tr><tr><th>${ic('lock')} Mask</th><td>255.255.255.0</td></tr><tr><th>${ic('door')} Gateway</th><td>${g?esc(g.addr)+' ('+esc(g.name)+')':'none'}</td></tr><tr><th>${ic('globe')} Network</th><td>${g?esc(g.prefix)+'.x':'-'}</td></tr><tr><th>${ic('wifi')} Internet</th><td>${g&&g.internet?'Online':'Offline'}</td></tr></table><h4>${ic('eye')}Visible devices</h4>${list.length?`<table class='tbl'>${list.map(function(x){return `<tr${blocked(x,n)?" class='blk'":''}><td>${esc(x.name)}${blocked(x,n)?' '+blkTag():''}</td><td>${TYPES[x.type]}</td><td>${esc(x.addr)}</td><td><button class='pb1' data-act='ping' data-q='${esc(x.addr)}'>Ping</button></td></tr>`}).join('')}</table>`:`<div class='m'>No other visible devices.</div>`}<h4>${ic('send')}Send a ping</h4><div class='r'><input id='pto' placeholder='Name, IP, all or 2-10' aria-label='Ping target'><button data-act='ping'>${ic('send')}Ping</button><button data-act='ping' data-loop='1'>Loop</button><button data-act='ping' data-q='all'>Ping all</button></div><div class='m' id='pstat'></div><p class='m'>Devices on other networks can be reached through mail when the internet is on, if you know their IP or name.</p>`;
 }
 function renderOS(){
+  if(sliding&&app==='loss')return;
   var n=node(osId);if(!n){closeOS();return}
   var got=pendingFor(n.id);os.dataset.got=got?1:'';task.hidden=!!got;if(got){showGot(n,got);return}
   document.getElementById('ostitle').textContent=n.name+' — '+(n.addr||'no IP');
@@ -948,7 +993,7 @@ function openOS(id){var n=node(id);if(!n||(!n.ui&&tooMany()))return;n.ui=n.ui||{
 function closeOS(){if(!os.hidden)sfx('close');osId=null;os.hidden=true;chips()}
 function quitOS(){var n=node(osId);if(n)n.ui=null;closeOS()}
 function fkey(t){return t.id||(t.dataset.f?t.dataset.f+t.dataset.id:'')}
-function chips(){var c=$('chips');if(c)c.innerHTML=nodes.filter(function(n){return n.ui&&n.id!==osId}).map(function(n){return `<button data-scr='${n.id}'>${esc(n.name)} screen</button>`}).join('')+(loops&&loops.length?'<button data-stop>Stop looping pings</button>':'')}
+function chips(){var c=$('chips');if(c)c.innerHTML=nodes.filter(function(n){return n.ui&&n.id!==osId}).map(function(n){return `<button data-scr='${n.id}'>${esc(n.name)} screen</button>`}).join('')+(loops&&loops.length?'<button data-stop>Stop timed pings</button>':'')}
 function sendMail(n){
   var to=document.getElementById('mto').value,sub=document.getElementById('msub').value.trim(),body=document.getElementById('mbody').value,st=document.getElementById('mstat'),t=byTarget(to);
   function fail(m){sfx('error');st.textContent=m;st.style.color='var(--a1)'}
@@ -1050,12 +1095,14 @@ function compute(){
 }
 function ipLabel(n){if(n.type==='switch'||n.type==='tap')return '';return '<text class="ip" y="62"'+(n.warn?' style="fill:var(--a1)"':'')+'>'+(n.warn?'! ':'')+esc(n.addr||'no IP')+'</text>'}
 function inspector(){
-  var n=selType==='node'?node(sel):null,l=selType==='link'?links.filter(function(x){return x.id===sel})[0]:null,key=n?('n'+n.id+n.mode+n.ring):'';
+  var n=selType==='node'?node(sel):null,l=selType==='link'?links.filter(function(x){return x.id===sel})[0]:null,key=n?('n'+n.id+n.mode+n.ring):l?'l'+l.id:'';
   if(key!==cfgKey){cfgKey=key;var h='';
     if(n&&n.type==='router')h=ic('globe',24)+'<label>Network (first three numbers)<input id="pf" value="'+esc(n.prefix)+'" aria-label="Network prefix"></label><label class="chk"><input type="checkbox" id="inet"'+(n.internet?' checked':'')+'> Internet</label>';
     else if(n&&n.type!=='switch'&&n.type!=='tap'){h=ic('tag',24)+'<label>IP mode<select id="md" aria-label="IP mode"><option value="auto"'+(n.mode==='auto'?' selected':'')+'>Auto (DHCP)</option><option value="manual"'+(n.mode==='manual'?' selected':'')+'>Manual IP</option></select></label>'+(n.mode==='manual'?'<label>IP address<input id="ipin" placeholder="192.168.1.10" value="'+esc(n.ip)+'" aria-label="IP address"></label>':'')}
     if(n&&(n.type==='computer'||n.type==='phone'))h+='<label class="chk sw"><input type="checkbox" id="fwd"'+(n.ring?' checked':'')+'><span class="swt" aria-hidden="true"></span>'+passIcon(n.ring,28)+' Pass traffic on <b class="pill '+(n.ring?'on':'off')+'">'+(n.ring?'ON':'OFF')+'</b></label>';
     if(n&&n.type==='switch')h='<label class="chk"><input type="checkbox" id="hub"'+(n.hub?' checked':'')+'> Act as a hub</label>';
+    if(n&&n.type!=='tap')h+=lossSlider('n:'+n.id,'Drop chance',n.loss||0,100,1);
+    if(l)h=lossSlider('l:'+l.id,'Drop chance',l.loss||0,100,1);
     cfg.innerHTML=h;}
   var t='';
   if(n){
@@ -1074,7 +1121,7 @@ cfg.addEventListener('input',function(e){var n=node(sel);if(!n)return;
   render();});
 cfg.addEventListener('change',function(e){var n=node(sel);if(!n)return;if(e.target.id==='md'){n.mode=e.target.value;render()}if(e.target.id==='fwd'){n.fwd=e.target.checked;render()}if(e.target.id==='hub'){n.hub=e.target.checked}if(e.target.id==='inet'){n.internet=e.target.checked;render()}});
 function fit(moved){
-  var w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+  var w=cv.clientWidth/Z,h=cv.clientHeight/Z;if(!w||!h)return;
   function cx(v){return Math.max(62,Math.min(w-62,v))}
   function cy(v){return Math.max(38,Math.min(h-72,v))}
   function free(n,x,y,list){return list.every(function(o){return Math.abs(o.x-x)>=110||Math.abs(o.y-y)>=104})}
@@ -1089,7 +1136,7 @@ function fit(moved){
 }
 var held=false;
 cv.addEventListener('pointerdown',function(){held=true},true);
-['pointerup','pointercancel'].forEach(function(t){window.addEventListener(t,function(e){if(!held)return;held=false;var x=e.clientX,y=e.clientY;setTimeout(function(){var r=cv.getBoundingClientRect(),m=null,bd=1e12;nodes.forEach(function(n){var d=Math.pow(n.x-(x-r.left),2)+Math.pow(n.y-(y-r.top),2);if(d<bd){bd=d;m=n}});fit(m);render()},0)})});
+['pointerup','pointercancel'].forEach(function(t){window.addEventListener(t,function(e){if(!held)return;held=false;var x=e.clientX,y=e.clientY;setTimeout(function(){var r=cv.getBoundingClientRect(),m=null,bd=1e12;nodes.forEach(function(n){var d=Math.pow(n.x-(x-r.left)/Z,2)+Math.pow(n.y-(y-r.top)/Z,2);if(d<bd){bd=d;m=n}});fit(m);render()},0)})});
 new ResizeObserver(function(){if(!held){if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))fit();render()}}).observe(wrap);
 var pkey='';
 function props(){
@@ -1099,7 +1146,7 @@ function props(){
   if(key!==pkey){pkey=key;if(!p.dataset.moved)p.style.cssText='';
     var H=wrap.clientHeight,W=wrap.clientWidth,T=wrap.offsetTop,under=p.parentNode.clientHeight-T-H;
     var l=n?null:links.filter(function(x){return x.id===sel})[0],m=n||node(l.a);
-    if(!p.dataset.moved){var D=$('desktop').getBoundingClientRect(),Bx=$('netbody').getBoundingClientRect(),right=m.x-$('scroll').scrollLeft>W/2,top=Math.max(0,Bx.top-D.top+T+8);
+    if(!p.dataset.moved){var D=$('desktop').getBoundingClientRect(),Bx=$('netbody').getBoundingClientRect(),right=m.x*Z-$('scroll').scrollLeft>W/2,top=Math.max(0,Bx.top-D.top+T+8);
       p.style.left=Math.max(0,Bx.left-D.left+(right?10:Bx.width-330))+'px';p.style.right='auto';p.style.top=top+'px';p.style.maxHeight=Math.max(200,Math.min(D.height-top-8,Math.max(H-16,330)))+'px'}
     document.getElementById('pico').innerHTML='<svg viewBox="0 0 48 48">'+icon(n?n.type:'link')+'</svg>';
     document.getElementById('del').innerHTML='<svg viewBox="0 0 48 48">'+icon('clear')+'</svg>Delete'}
@@ -1118,7 +1165,7 @@ document.getElementById('px').addEventListener('click',function(){sel=null;selTy
   ['pointerup','pointercancel'].forEach(function(t){el.addEventListener(t,function(){d=null})});
   window.addEventListener('resize',function(){if(!el.contains(document.activeElement)){el.style.cssText='';delete el.dataset.moved;pkey=''}});
 });
-var sims=[],drops=[],simId=1,speed=1,SPEEDS=[0.5,1,2,4],TRIP=10000,raf=0,last=0,fx=$('fx'),spd=$('spd');
+var BASE=0.2,sims=[],drops=[],simId=1,speed=1,SPEEDS=[0.5,1,2,4],TRIP=10000,raf=0,last=0,fx=$('fx'),spd=$('spd');
 var MAILPX=['################','##++++++++++++##','#+#++++++++++#+#','#++#++++++++#++#','#+++#++++++#+++#','#++++##++##++++#','#+++#++##++#+++#','#++#++++++++#++#','#+#++++++++++#+#','################'];
 function walk(a,b,pass){var prev={},q=[a];prev[a]=0;while(q.length){var c=q.shift();if(c===b){var p=[];while(c){p.unshift(c);c=prev[c]}return p}for(var i=0;i<links.length;i++){var l=links[i],o=l.off?null:l.a===c?l.b:(l.b===c?l.a:null);if(o===null||prev[o]!==undefined)continue;var m=node(o);if(o===b||(m&&(pass.indexOf(m.type)>=0||m.ring))){prev[o]=c;q.push(o)}}}return null}
 function route(a,b){
@@ -1202,14 +1249,14 @@ function drawFx(){
   sims.forEach(function(s){if(s.state!=='fly')return;
     if(s.jump>=0){var a=node(s.ids[s.jump]),b=node(s.ids[s.jump+1]);h+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="var(--s'+s.c+')" stroke-width="4" stroke-dasharray="2 10"/>'}
     h+=copies(s);var p=place(s);h+=envelope(p[0],p[1],s.c)});
-  drops.forEach(function(d){h+=broken(d.x,d.y)});
-  fx.innerHTML=h;
+  drops.forEach(function(d){h+=d.c?shatter(d):broken(d.x,d.y)});
+  fx.innerHTML=h+timerFx();
 }
 function step(now){
   var dt=Math.min(250,Math.max(0,now-last));last=now;raf=0;
   sims.slice().forEach(function(s){if(s.state!=='fly')return;
     if(!s.lost&&!intact(s)){fail(s,'The path was broken. Packet lost.','Destination host unreachable.');render();return}
-    s.p+=dt*speed/TRIP;s.pos=place(s);if(s.p>=(s.lost?.5:1))arrive(s)});
+    s.p+=dt*speed/TRIP;if(lossTick(s))return;s.pos=place(s);if(s.p>=(s.lost?.5:1))arrive(s)});
   drops=drops.filter(function(d){d.t-=dt;return d.t>0});
   drawFx();
   if(drops.length||sims.some(function(s){return s.state==='fly'}))kick(true);
@@ -1221,23 +1268,162 @@ function showGot(n,s){
   desk.innerHTML="<div class='wb'><div class='got'><svg viewBox='0 0 16 10' width='96' height='60' style='--paper:var(--s"+s.c+")' shape-rendering='crispEdges'>"+rects(MAILPX)+"</svg><h3>"+head+"</h3><table class='tbl'><tr><th>From</th><td>"+esc(i.from)+"</td></tr><tr><th>To</th><td>"+esc(i.to)+"</td></tr>"+(s.kind==='mail'?"<tr><th>Subject</th><td>"+esc(s.mail.sub)+"</td></tr>":'')+"<tr><th>Path</th><td>"+esc(i.path)+"</td></tr><tr><th>Length</th><td>"+i.hops+(i.net?', via internet':'')+"</td></tr></table><button data-act='ok' data-sim='"+s.id+"'>OK</button></div></div>";
   task.innerHTML='';
 }
+/* ===== packet loss: rare by default, raised by hand per cable or device ===== */
+var LS={sent:0,ok:0,drop:0},sliding=false;
+APPS.loss=[pxSvg(['##########','#wwwr.www#','#bwr..wbw#','#wbwr.bww#','#wwr..wbw#','#wwwr..ww#','#wwr..www#','##########'],4),'Packets'];
+function lossSt(o){return o.st||(o.st={sent:0,rcvd:0,lost:0,pass:0,drop:0})}
+function lossLink(a,b){return links.filter(function(l){return !l.off&&((l.a===a&&l.b===b)||(l.a===b&&l.b===a))})[0]}
+/* checkpoints of one trip: every device, and a random spot on every cable */
+function lossPoints(s){
+  var p=s.ids.map(node),d=[0],i,o=[];
+  for(i=1;i<p.length;i++)d.push(d[i-1]+Math.max(1,Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y)));
+  var tot=d[d.length-1]||1;
+  for(i=0;i<p.length;i++){
+    if(i){var u=.2+.6*Math.random();
+    o.push({k:i-1,u:u,f:(d[i-1]+(d[i]-d[i-1])*u)/tot,a:s.ids[i-1],b:s.ids[i],net:i-1===s.jump})}
+    o.push({k:i,u:0,f:d[i]/tot,n:s.ids[i],first:!i,last:i===p.length-1})}
+  return o;
+}
+/* true when the packet was dropped. Rates are read as it passes, so sliders act on packets in flight */
+function lossTick(s){
+  if(s.lost)return false;
+  if(s.cpFor!==s.ids){s.cpFor=s.ids;s.cp=lossPoints(s)}
+  while(s.cp.length&&s.p>=s.cp[0].f){
+    var c=s.cp.shift(),l=c.n===undefined&&!c.net?lossLink(c.a,c.b):null,o=c.n!==undefined?node(c.n):l,from=node(s.ids[0]),st=o?lossSt(o):null;
+    if(c.first){lossSt(from).sent++;LS.sent++}
+    var rate=c.n!==undefined?(o.loss||0):(l&&l.loss)||BASE;
+    if(st)st.pass++;
+    if(DROPS&&Math.random()*100<rate){
+      if(st)st.drop++;lossSt(from).lost++;LS.drop++;
+      var x,y;
+      if(c.n!==undefined){x=o.x;y=o.y}else{s.p=c.f;var q=place(s);x=q[0];y=q[1]}
+      var why=c.n!==undefined?'Packet dropped at '+o.name+'.':c.net?'Packet dropped on the internet.':'Packet dropped on the cable '+node(c.a).name+' to '+node(c.b).name+'.';
+      if(l&&l.kind==='wireless')why=why.replace('cable','Wi-Fi link');
+      s.p=0;s.pos=[x,y];
+      fail(s,why,'Request timed out.');
+      s.log.status='Dropped';s.log.drop={k:c.k,u:c.u,reply:!!s.back,jump:s.jump,pts:s.ids.map(function(i){var m=node(i);return {x:m.x,y:m.y,type:m.type,name:m.name}})};logUI();
+      drops.pop();drops.push({x:x,y:y,c:s.c,t:1800});
+      render();if(osId!==null&&app==='loss')renderOS();
+      return true;
+    }
+    if(c.last){lossSt(o).rcvd++;LS.ok++}
+  }
+  return false;
+}
+/* pixel shatter: the envelope breaks into blocks that fly out and fall, snapped to a 3px grid */
+function shatter(d){
+  var e=(1800-d.t)/1000,still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,m=still?.25:e,h='<g shape-rendering="crispEdges" opacity="'+Math.min(1,d.t/500)+'">';
+  for(var i=0;i<12;i++){
+    var x=(i%4-1.5)*9,y=(Math.floor(i/4)-1)*7,px=Math.round((d.x+x*(1+m*4))/3)*3,py=Math.round((d.y+y*(1+m*3)-m*40+m*m*70)/3)*3;
+    h+='<rect x="'+(px-3)+'" y="'+(py-3)+'" width="6" height="6" fill="'+(i%3?'var(--s'+d.c+')':'#d62828')+'" stroke="var(--ink)" stroke-width="1.5"/>'}
+  return h+'<text x="'+d.x+'" y="'+(d.y-18-(still?0:e*14))+'" text-anchor="middle" font-size="12" font-weight="700" fill="#d62828" stroke="var(--bg)" stroke-width="4" paint-order="stroke">DROPPED</text></g>';
+}
+function lossSlider(key,label,v,max,step){
+  return '<label class="lossbox"><span>'+label+' <output>'+v+'%</output></span><input type="range" class="loss" data-loss="'+key+'" min="0" max="'+max+'" step="'+step+'" value="'+v+'"></label>';
+}
+function lossHTML(n){
+  var me=lossSt(n),seen={},near='';
+  function row(k,v){return '<tr><th>'+k+'</th><td>'+v+'</td></tr>'}
+  function dev(m){var t=lossSt(m);seen[m.id]=1;return '<div class="m">'+esc(m.name)+': '+t.pass+' passed, '+t.drop+' dropped</div>'+lossSlider('n:'+m.id,'Device drop chance',m.loss||0,100,1)}
+  links.forEach(function(l){if(l.off||(l.a!==n.id&&l.b!==n.id))return;var m=node(l.a===n.id?l.b:l.a),t=lossSt(l),kind=l.kind==='wired'?'Cable':'Wi-Fi';
+    near+='<h4>'+ic(l.kind==='wired'?'cable':'wifi')+kind+' to '+esc(m.name)+'</h4><div class="m">'+t.pass+' passed, '+t.drop+' dropped</div>'+lossSlider('l:'+l.id,kind+' drop chance',l.loss||0,100,1)+(m.type==='tap'?'':dev(m))});
+  var g=n.gw!==null?node(n.gw):null;
+  if(g&&!seen[g.id])near+='<h4>'+ic('door')+'Gateway</h4>'+dev(g);
+  return (DROPS?'':'<div class="m">Dropping is off. Turn it on next to Speed to use these rates.</div>')+'<h4>'+ic('info')+'This device</h4><table class="tbl">'+row('Packets sent',me.sent)+row('Packets received',me.rcvd)+row('Own packets lost',me.lost+(me.sent?' ('+Math.round(me.lost/me.sent*100)+'%)':''))+row('Dropped here',me.drop)+'</table>'+lossSlider('n:'+n.id,'Device drop chance',n.loss||0,100,1)+
+    (near||'<div class="m">No links yet.</div>')+
+    '<h4>'+ic('globe')+'Whole network</h4><table class="tbl">'+row('Packets sent',LS.sent)+row('Arrived',LS.ok)+row('Dropped',LS.drop+(LS.sent?' ('+Math.round(LS.drop/LS.sent*100)+'%)':''))+'</table>'+lossSlider('base','Normal drop chance per cable',BASE,20,.1)+
+    '<div class="r"><button data-act="lossreset">Reset stats</button></div>';
+}
+document.addEventListener('input',function(e){
+  var k=e.target.dataset&&e.target.dataset.loss;if(!k)return;
+  var v=+e.target.value,id=+k.slice(2);
+  if(k==='base')BASE=v;
+  else{var o=k.charAt(0)==='n'?node(id):links.filter(function(l){return l.id===id})[0];if(o)o.loss=v}
+  e.target.parentNode.querySelector('output').textContent=v+'%';
+  render();
+});
+document.addEventListener('pointerdown',function(e){sliding=!!(e.target.dataset&&e.target.dataset.loss)},true);
+['pointerup','pointercancel'].forEach(function(k){document.addEventListener(k,function(){sliding=false},true)});
+os.addEventListener('click',function(e){if(!e.target.closest('[data-act=lossreset]'))return;LS={sent:0,ok:0,drop:0};nodes.concat(links).forEach(function(o){delete o.st});renderOS()});
+var DROPS=true;try{DROPS=localStorage.getItem('nb-drops')!=='off'}catch(x){}
+function dropUI(){var b=$('dropbtn');b.innerHTML=pxSvg(DROPS?['##..##','#r##r#','..rr..','..rr..','#r##r#','##..##']:['......','.....g','....gg','g..gg.','gggg..','.gg...'],2)+' Drops '+(DROPS?'on':'off');b.setAttribute('aria-pressed',DROPS)}
+$('dropbtn').addEventListener('click',function(){DROPS=!DROPS;try{localStorage.setItem('nb-drops',DROPS?'on':'off')}catch(x){}dropUI();flashMsg(DROPS?'Packet dropping is on.':'Packet dropping is off. No packets will be dropped.');updateStatus()});
+dropUI();
+/* ===== zoom: the world resizes and both drawings share a scaled viewBox ===== */
+function setZoom(z){
+  var v=$('scroll'),cx=(v.scrollLeft+v.clientWidth/2)/Z,cy=(v.scrollTop+v.clientHeight/2)/Z;
+  Z=Math.round(Math.max(.5,Math.min(2,z))*100)/100;
+  var W=Math.max(3200,v.clientWidth/Z),H=Math.max(2200,v.clientHeight/Z),el=$('world');
+  el.style.width=W*Z+'px';el.style.height=H*Z+'px';
+  cv.setAttribute('viewBox','0 0 '+W+' '+H);fx.setAttribute('viewBox','0 0 '+W+' '+H);
+  v.scrollLeft=cx*Z-v.clientWidth/2;v.scrollTop=cy*Z-v.clientHeight/2;
+  $('ztools').querySelector('[data-z=reset]').textContent=Math.round(Z*100)+'%';nav();
+}
+$('scroll').addEventListener('wheel',function(e){if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();setZoom(Z*Math.exp(-Math.max(-50,Math.min(50,e.deltaY))/300))},{passive:false});
+
+/* ===== undo and redo: each step keeps the objects and a copy of their settings, so mail and history survive ===== */
+var past=[],future=[],now=null,NKEYS=['id','type','name','x','y','mode','ip','prefix','ds','de','max','internet','fwd','hub','loss'],LKEYS=['id','a','b','kind','off','loss'];
+function grab(o,keys){var d={};keys.forEach(function(k){d[k]=o[k]});return d}
+function capture(){
+  var N=nodes.map(function(n){var d=grab(n,NKEYS);if(n.fw)d.fw={mode:n.fw.mode,rules:n.fw.rules.slice(),hidden:n.fw.hidden,on:n.fw.on};return {o:n,d:d}}),
+    L=links.map(function(l){return {o:l,d:grab(l,LKEYS)}});
+  return {N:N,L:L,sig:JSON.stringify([N.map(function(e){return e.d}),L.map(function(e){var d=grab(e.d,LKEYS);delete d.id;return d})])};
+}
+function record(){
+  var a=document.activeElement;
+  if(held||drag||sliding||pending||linkFrom!==null||(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|range)$/.test(a.type)))return;
+  var c=capture();
+  if(now&&c.sig!==now.sig){past.push(now);if(past.length>100)past.shift();future=[]}
+  now=c;undoUI();
+}
+function undoUI(){var b=$('ztools');b.querySelector('[data-z=undo]').disabled=!past.length;b.querySelector('[data-z=redo]').disabled=!future.length}
+function restore(c){
+  sims.forEach(function(x){if(x.state==='fly'){x.log.status='Failed';x.log.why='Cancelled by undo or redo.'}});sims=[];drops=[];fx.innerHTML='';logUI();
+  nodes=c.N.map(function(e){var n=e.o;Object.assign(n,e.d);if(e.d.fw)n.fw=Object.assign({},n.fw,e.d.fw,{rules:e.d.fw.rules.slice()});uid=Math.max(uid,n.id+1);return n});
+  links=c.L.map(function(e){Object.assign(e.o,e.d);uid=Math.max(uid,e.o.id+1);return e.o});
+  sel=null;selType=null;linkFrom=null;pkey='';cfgKey=null;closeChooser();render();if(osId!==null)renderOS();
+  now=capture();undoUI();
+}
+function undo(back){
+  if(held||drag)return;
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  linkFrom=null;record();
+  var from=back?past:future,to=back?future:past;if(!from.length)return;
+  to.push(now);restore(from.pop());sfx('tap');flashMsg(back?'Undone.':'Redone.');updateStatus();
+}
+$('ztools').addEventListener('click',function(e){var b=e.target.closest('[data-z]');if(!b)return;var k=b.dataset.z;
+  if(k==='undo'||k==='redo')undo(k==='undo');else setZoom(k==='reset'?1:Z+(k==='in'?.25:-.25))});
+['undo','redo'].forEach(function(k){$('ztools').querySelector('[data-z='+k+']').innerHTML=pxSvg(k==='undo'?['..#....','.##....','######.','.##..##','..#..##','....##.']:['....#..','....##.','.######','##..##.','##..#..','.##....'],3)});
+document.addEventListener('keydown',function(e){
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||foc!=='net')return;
+  var k=e.key.toLowerCase(),t=e.target;
+  if((k!=='z'&&k!=='y')||/^(TEXTAREA|SELECT)$/.test(t.tagName)||(t.tagName==='INPUT'&&!/^(checkbox|range)$/.test(t.type)))return;
+  e.preventDefault();undo(k==='z'&&!e.shiftKey);
+});
+setInterval(record,300);
 function spdUI(){spd.innerHTML=ic('ball',16)+'Speed '+speed+'x'}
 spd.addEventListener('click',function(){speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];spdUI()});
 spdUI();
-function portDots(n){if(n.type!=='router'&&n.type!=='switch')return '';var t=portsOf(n),u=portsUsed(n),o='';for(var i=0;i<t;i++)o+='<circle cx="'+((i-(t-1)/2)*9)+'" cy="-37" r="3.2" fill="'+(i<u?'#22a24a':'#b9bcc4')+'" stroke="var(--ink)"/>';return o}
+/* pixel network jacks: green with gold pins when in use, grey when free */
+var JACK=['#########','#ccccccc#','#cpcpcpc#','#ccccccc#','#ccccccc#','###ccc###','..#####..'];
+function portDots(n){if(n.type!=='router'&&n.type!=='switch')return '';var t=portsOf(n),u=portsUsed(n),o='';
+  for(var i=0;i<t;i++){var x0=Math.round((i-(t-1)/2)*10-4.5),used=i<u;
+    JACK.forEach(function(r,y){for(var x=0;x<r.length;){var c=r.charAt(x),e=x;while(r.charAt(e)===c)e++;
+      if(c!=='.')o+='<rect x="'+(x0+x)+'" y="'+(y-41)+'" width="'+(e-x)+'" height="1" fill="'+(c==='#'?'var(--ink)':c==='p'?(used?'#ffd43b':'#6d7280'):used?'#22a24a':'#d5d8de')+'"/>';x=e}})}
+  return '<g shape-rendering="crispEdges">'+o+'</g>'}
 function prune(){nodes.slice().forEach(function(t){if(t.type!=='tap')return;var m=links.filter(function(l){return l.a===t.id||l.b===t.id});
-  if(m.length===2&&!m[0].off===!m[1].off){var a=m[0].a===t.id?m[0].b:m[0].a,b=m[1].a===t.id?m[1].b:m[1].a;var A=node(a),B=node(b);if(a===b||Math.abs((B.x-A.x)*(t.y-A.y)-(B.y-A.y)*(t.x-A.x))/(Math.hypot(B.x-A.x,B.y-A.y)||1)>3||links.some(function(l){return (l.a===a&&l.b===b)||(l.a===b&&l.b===a)}))return;links.push({id:uid++,a:a,b:b,kind:'wired',off:m[0].off})}else if(m.length)return;
+  if(m.length===2&&!m[0].off===!m[1].off){var a=m[0].a===t.id?m[0].b:m[0].a,b=m[1].a===t.id?m[1].b:m[1].a;var A=node(a),B=node(b);if(a===b||Math.abs((B.x-A.x)*(t.y-A.y)-(B.y-A.y)*(t.x-A.x))/(Math.hypot(B.x-A.x,B.y-A.y)||1)>3||links.some(function(l){return (l.a===a&&l.b===b)||(l.a===b&&l.b===a)}))return;links.push({id:uid++,a:a,b:b,kind:'wired',off:m[0].off,loss:Math.max(m[0].loss||0,m[1].loss||0)})}else if(m.length)return;
   links=links.filter(function(l){return m.indexOf(l)<0});nodes.splice(nodes.indexOf(t),1);if(sel===t.id||(selType==='link'&&!links.some(function(l){return l.id===sel}))){sel=null;selType=null}})}
 function splitLink(id,p){var l=links.filter(function(x){return x.id===id})[0];if(!l||l.kind!=='wired'){flashMsg('Only cables can be tapped, not Wi-Fi.');return null}
   var a=node(l.a),b=node(l.b),dx=b.x-a.x,dy=b.y-a.y,f=Math.max(.1,Math.min(.9,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1))),t={id:uid++,type:'tap',name:'Tap',x:a.x+dx*f,y:a.y+dy*f};
-  nodes.push(t);links.splice(links.indexOf(l),1,{id:uid++,a:l.a,b:t.id,kind:'wired',off:l.off},{id:uid++,a:t.id,b:l.b,kind:'wired',off:l.off});return t}
+  nodes.push(t);links.splice(links.indexOf(l),1,{id:uid++,a:l.a,b:t.id,kind:'wired',off:l.off,loss:l.loss},{id:uid++,a:t.id,b:l.b,kind:'wired',off:l.off});return t}
 function nav(){var v=$('scroll'),b=$('nav'),W=v.clientWidth,H=v.clientHeight,g={},best=null;
-  nodes.forEach(function(n){var x=n.x-v.scrollLeft,y=n.y-v.scrollTop;if(n.type==='tap'||(x>0&&x<W&&y>0&&y<H))return;var k=Math.round(Math.atan2(y-H/2,x-W/2)/(Math.PI/4))&7;(g[k]=g[k]||[]).push(n)});
+  nodes.forEach(function(n){var x=n.x*Z-v.scrollLeft,y=n.y*Z-v.scrollTop;if(n.type==='tap'||(x>0&&x<W&&y>0&&y<H))return;var k=Math.round(Math.atan2(y-H/2,x-W/2)/(Math.PI/4))&7;(g[k]=g[k]||[]).push(n)});
   Object.keys(g).forEach(function(k){if(best===null||g[k].length>g[best].length)best=k});b.hidden=best===null||!W;if(best===null)return;
   var l=g[best];b.tx=l.reduce(function(a,n){return a+n.x},0)/l.length;b.ty=l.reduce(function(a,n){return a+n.y},0)/l.length;
   b.innerHTML='<svg viewBox="0 0 24 24" style="transform:rotate('+best*45+'deg)"><path d="M3 9h10V4l9 8-9 8v-5H3z" fill="currentColor"/></svg>'+l.length+' more';b.setAttribute('aria-label','Scroll to '+l.length+' devices off screen')}
 $('scroll').addEventListener('scroll',nav);
-$('nav').addEventListener('click',function(){var v=$('scroll');v.scrollTo({left:this.tx-v.clientWidth/2,top:this.ty-v.clientHeight/2,behavior:'smooth'})});
+$('nav').addEventListener('click',function(){var v=$('scroll');v.scrollTo({left:this.tx*Z-v.clientWidth/2,top:this.ty*Z-v.clientHeight/2,behavior:'smooth'})});
 var wiring='';
 function render(){
   var w=links.map(function(l){return l.a+'-'+l.b+(l.off?'x':'')}).join();if(w!==wiring){wiring=w;nodes.forEach(function(n){delete n.mac;delete n.arp})}
@@ -1253,14 +1439,14 @@ function render(){
     if(l.off){c='#d62828';d=' stroke-dasharray="3 9"'}
     h+='<g data-link="'+l.id+'"><line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="transparent" stroke-width="18"/>'+
        (on?'<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="var(--accent)" stroke-width="8" stroke-opacity=".3" stroke-linecap="round"/>':'')+
-       '<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+c+'" stroke-width="3"'+d+' stroke-linecap="round"/>'+(l.off?'<text x="'+(a.x+b.x)/2+'" y="'+((a.y+b.y)/2+6)+'" text-anchor="middle" font-size="20" font-weight="700" fill="#d62828">✕</text>':'')+'</g>';
+       '<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+c+'" stroke-width="3"'+d+' stroke-linecap="round"/>'+(l.off?'<text x="'+(a.x+b.x)/2+'" y="'+((a.y+b.y)/2+6)+'" text-anchor="middle" font-size="20" font-weight="700" fill="#d62828">✕</text>':'')+(l.loss&&!l.off?'<text class="ip" style="fill:#d62828" x="'+(a.x+b.x)/2+'" y="'+((a.y+b.y)/2-6)+'">'+l.loss+'% drop</text>':'')+'</g>';
   });
   nodes.forEach(function(n){
     var on=(selType==='node'&&sel===n.id)||linkFrom===n.id;
     h+='<g class="node" data-id="'+n.id+'" transform="translate('+n.x+' '+n.y+')">'+
        (on?'<rect x="-34" y="-34" width="68" height="68" rx="14" fill="var(--accent)" fill-opacity=".12" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 3"/>':'')+
        (nodeCol(n.id)?'<path'+fade(n.id)+' d="M-28 -32h56v4h4v56h-4v4h-56v-4h-4v-56h4z" fill="var(--s'+nodeCol(n.id)+')" stroke="var(--ink)" stroke-width="2"/>':'')+
-       '<rect x="-30" y="-30" width="60" height="60" fill="transparent"/><g transform="translate(-24 -24)"'+(nodeCol(n.id)?' style="--paper:var(--s'+nodeCol(n.id)+')"':'')+'>'+icon(n.type)+'</g><text class="lbl" y="48">'+(n.type==='tap'?'':esc(n.name.length>12?n.name.slice(0,11)+'…':n.name))+'</text>'+ipLabel(n)+portDots(n)+badges(n)+(n.inbox&&n.inbox.length>=MAX?'<text y="-38" text-anchor="middle" font-size="12" font-weight="700" fill="#d62828">FULL</text>':'')+'</g>';
+       '<rect x="-30" y="-30" width="60" height="60" fill="transparent"/><g transform="translate(-24 -24)"'+(nodeCol(n.id)?' style="--paper:var(--s'+nodeCol(n.id)+')"':'')+'>'+icon(n.type)+'</g><text class="lbl" y="48">'+(n.type==='tap'?'':esc(n.name.length>12?n.name.slice(0,11)+'…':n.name))+'</text>'+ipLabel(n)+(n.loss?'<text class="ip" style="fill:#d62828" y="75">'+n.loss+'% drop</text>':'')+portDots(n)+badges(n)+(n.inbox&&n.inbox.length>=MAX?'<text y="-38" text-anchor="middle" font-size="12" font-weight="700" fill="#d62828">FULL</text>':'')+'</g>';
   });
   cv.innerHTML=h;
   var show=sel!==null;
@@ -1291,7 +1477,7 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Delete'||e.key==='Backspace')del();
   if(e.key==='Escape'){setTool('select');sel=null;render()}
 });
-function pt(e){var r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+function pt(e){var r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/Z,y:(e.clientY-r.top)/Z}}
 var drag=null,moved=false,pan=null;
 cv.addEventListener('pointerdown',function(e){
   closeChooser();
@@ -1323,7 +1509,7 @@ cv.addEventListener('pointerdown',function(e){
   if(le){sel=+le.dataset.link;selType='link';render();return}
   if(TYPES[tool]){
     counts[tool]++;
-    var nn={id:uid++,type:tool,x:Math.max(40,Math.min(cv.clientWidth-40,p.x)),y:Math.max(40,Math.min(cv.clientHeight-80,p.y)),name:TYPES[tool]+' '+counts[tool]};
+    var nn={id:uid++,type:tool,x:Math.max(40,Math.min(cv.clientWidth/Z-40,p.x)),y:Math.max(40,Math.min(cv.clientHeight/Z-80,p.y)),name:TYPES[tool]+' '+counts[tool]};
     if(tool==='computer'||tool==='phone')nn.fwd=DEFAULT_PASS;
     nodes.push(nn);sfx('place');sel=nn.id;selType='node';render();return;
   }
@@ -1334,8 +1520,8 @@ cv.addEventListener('pointermove',function(e){
   if(pan){$('scroll').scrollTo(pan[0]-e.clientX,pan[1]-e.clientY);return}
   if(!drag)return;
   var p=pt(e),n=node(drag.id);if(!n)return;
-  if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy)>5)moved=true;if(!moved)return;n.x=Math.max(30,Math.min(cv.clientWidth-30,p.x-drag.dx));
-  n.y=Math.max(30,Math.min(cv.clientHeight-70,p.y-drag.dy));
+  if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy)>5)moved=true;if(!moved)return;n.x=Math.max(30,Math.min(cv.clientWidth/Z-30,p.x-drag.dx));
+  n.y=Math.max(30,Math.min(cv.clientHeight/Z-70,p.y-drag.dy));
   render();
 });
 function plugEnd(d){var t=node(d.id);if(!t||t.type!=='tap')return;
@@ -1504,7 +1690,7 @@ var BOOKS=[
 [function(){return D('router',18,30,3)+D('computer',172,30,3)+R(92,36,48,48,'none',' stroke="#1d1a2e" stroke-width="3" stroke-dasharray="6 5"')+A('hand',108,58,3)+T(120,22,'1  PLACE',14)},'Pick a device in the toolbar, then tap the empty canvas to place it.'],
 [function(){return L('M70 66H172','#1d1a2e',5)+D('computer',22,42,3)+D('phone',170,42,3)+A('mail',104,58,2)+T(120,22,'2  LINK',14)},'Choose Link, then tap two devices to connect them.'],
 [function(){return R(56,30,128,84,'#ffffff',' stroke="#1d1a2e" stroke-width="3"')+R(56,30,128,16,'#4a7fe0')+R(166,33,12,10,'#e5484d')+D('computer',96,52,3)+A('hand',140,80,3)+T(120,22,'3  OPEN',14)},'Choose Select and tap a computer or phone to open its screen.'],
-[function(){return D('router',24,40,3)+A('cross',90,50,3)+A('bin',162,40,4)+T(120,22,'4  REMOVE',14)},'Tap a device or link to rename or delete it. Clear removes everything.'],
+[function(){return D('router',24,40,3)+A('cross',90,50,3)+A('bin',162,40,4)+T(120,22,'4  REMOVE',14)},'Tap a device to rename or delete it, or a link to disconnect or delete it. Clear removes everything.'],
 [function(){return D('save',40,40,4)+D('files',150,40,4)+T(120,22,'5  SAVE',14)},'Save stores your network in Files, in My networks. Load opens it again, or one of the practice networks in Test networks, from easy to expert.'],
 [function(){return D('cam',40,40,4)+D('chal',150,40,4)+T(120,22,'6  PHOTO',14)},'Photo takes a picture of your network and keeps it in Files, in Photos. Open Challenges to attach photos of a star, a bus and a ring topology and submit them.']]],
 ['IP address','house',[
@@ -1527,8 +1713,8 @@ var BOOKS=[
 [function(){return D('phone',20,50,4)+D('router',162,56,4)+A('waves',98,36,3)+A('waves',98,66,2)+L('M76 96H166','#1d1a2e',4,'8 7')+T(120,22,'WI-FI',15)},'Dashed line: wireless. No port needed. Switch links are always wired.']]],
 ['Ping','clock',[
 [function(){return D('computer',14,40,3,'#5ee07e')+D('phone',182,40,3,'#2f7d52')+L('M68 64H176','#5ee07e',3,'6 6')+A('mail',98,54,3)+A('clock',104,6,2.5)+T(120,114,'10 seconds at 1x',12,'#9ff0b6')},'Ping asks "are you there?" Watch the envelope cross the path. The Speed button makes it faster or slower.'],
-[function(){return R(30,32,44,44,'#ff7a6b',' stroke="#ffffff" stroke-width="2"')+R(166,32,44,44,'#ff7a6b',' stroke="#ffffff" stroke-width="2"')+D('computer',28,30,3,'#ff7a6b')+D('phone',164,30,3,'#ff7a6b')+A('check',102,38,3)+R(94,92,52,22,'#ffffff')+T(120,108,'OK',14)},'On arrival both ends share a colour. Tap either computer or phone and press OK to clear it.'],
-[function(){return D('computer',14,38,3)+A('cross',105,48,3)+D('phone',182,38,3)+A('warn',99,8,3)+T(120,112,'NO REPLY',14,'#ff9a9a')},'Timed out: a firewall dropped it. Unreachable: there is no path.']]],
+[function(){return R(30,32,44,44,'#ff7a6b',' stroke="#ffffff" stroke-width="2"')+R(166,32,44,44,'#ff7a6b',' stroke="#ffffff" stroke-width="2"')+D('computer',28,30,3,'#ff7a6b')+D('phone',164,30,3,'#ff7a6b')+A('check',102,38,3)+T(120,112,'DELIVERED',14,'#9ff0b6')},'On arrival both ends light up in the same colour, then fade. The Traffic log keeps a record you can replay.'],
+[function(){return D('computer',14,38,3)+A('cross',105,48,3)+D('phone',182,38,3)+A('warn',99,8,3)+T(120,112,'NO REPLY',14,'#ff9a9a')},'Timed out: a firewall blocked it, or the packet was dropped. Unreachable: there is no path.']]],
 ['Firewall','shield',[
 [function(){return D('phone',20,54,3.5)+wallRow()+D('computer',166,56,3.5)+A('mail',64,62,2)+A('cross',92,54,2.5)+A('flame',104,8,3)},'A blacklist blocks only the addresses you list.'],
 [function(){return wallRow()+R(102,54,38,34,'#ffe9d6')+L('M44 72H176','#3fae6a',4,'7 5')+D('router',6,48,3)+D('computer',176,48,3)+A('mail',106,60,2)+A('shield',100,10,3)},'A whitelist allows only those listed. The router is never blocked.']]],
@@ -1561,9 +1747,32 @@ BOOKS.push(['Networking words','globe',[
  pg('tag','MAC ADDRESS','Every device has a built-in ID called a MAC address. Switches use it to send data to the right port.'),
  pg('clock','SPEED','Bandwidth is how much can move at once. Latency is how long one message takes to arrive.'),
  pg('lock','STAYING SAFE','Use a strong Wi-Fi password. A web address starting with https means the connection is scrambled from prying eyes.')]]);
+function S(x,y){return many(9,function(i){return R(x+(i%3)*14+(i%2)*4,y+Math.floor(i/3)*11+(i%3)*3,7,7,i%3?'#4a7fe0':'#e5484d',' stroke="#1d1a2e" stroke-width="2"')})}
+function btn(x,y,w,t){return R(x+3,y+3,w,24,'#8a8f9c')+R(x,y,w,24,'#fffbe8',' stroke="#1d1a2e" stroke-width="3"')+T(x+w/2,y+16,t,11)}
+function slider(x,y,at){return R(x,y,150,10,'#ffffff',' stroke="#1d1a2e" stroke-width="3"')+R(x+at,y-8,14,26,'#4a7fe0',' stroke="#1d1a2e" stroke-width="3"')}
+more('Using this app',[
+ [function(){return L('M40 80H200','#1d1a2e',5)+A('cross',108,68,2.5)+A('bin',104,28,3)+T(120,116,'QUICK REMOVE',13)},'Choose Remove, then tap any device or cable to delete it at once. Tap Select to stop.'],
+ [function(){return D('computer',14,58,3)+D('computer',178,58,3)+D('computer',96,10,3)+L('M68 84H176M120 56V84','#1d1a2e',5)+R(114,78,12,12,'#ffd43b',' stroke="#1d1a2e" stroke-width="2"')+T(120,116,'CABLE TAP',13)},'With Link, tap a device and then the middle of a cable to branch off it.'],
+ [function(){return A('lock',42,30,5)+A('check',148,40,5)+T(120,112,'UNLOCK',13)},'Submit challenge photos to unlock more: 1 opens Papermail, 2 opens Ping and Fast ping, and all 3 open Quiz.']]);
+more('Switch',[[function(){return R(44,26,152,40,'#4a5064',' stroke="#b9c0cf" stroke-width="3"')+ports(46,38,6)+A('waves',96,76,3)+T(120,116,'HUB MODE',13,'#ffffff')},'Turn on Act as a hub and every port hears every message. A normal switch learns who is where.']]);
+more('Ping',[
+ [function(){return D('computer',14,44,3,'#5ee07e')+A('clock',94,28,4)+D('phone',182,44,3,'#2f7d52')+T(120,112,'ping -i 5',15,'#9ff0b6')},'In a computer’s Terminal, ping -i 5 NAME sends every 5 seconds. Any interval from 1 to 3600 seconds works.'],
+ [function(){return R(98,8,44,22,'#ffffff',' stroke="#1d1a2e" stroke-width="3"')+T(120,24,'4s',14)+D('computer',96,36,3,'#5ee07e')+T(120,112,'ping -i 5 -n 10',14,'#9ff0b6')},'A countdown shows above the sender. Add -n 10 to stop after 10 sends, or type stop to end all timers.'],
+ [function(){return D('computer',22,48,3,'#5ee07e')+D('phone',172,48,3,'#2f7d52')+A('check',102,46,3)+T(120,24,'FAST PING',14,'#9ff0b6')},'Fast ping in the toolbar checks a path at once: tap the sender, then the target. No packet travels, so nothing is dropped.']]);
+more('Firewall',[[function(){return wallRow()+many(5,function(i){return A('mail',8+i*13,30+i*12,1.5)})+A('cross',160,48,4)+T(184,112,'5 PINGS',13)},'Five pings from one address within 30 seconds gets it blocked. Unblock it in that device’s Firewall.']]);
+ART.drop=['######....######','#+++++#..#+++++#','#++++#....#++++#','#+++#..rr..#+++#','#++++#.rr.#++++#','#+++#......#+++#','#++++#....#++++#','######....######'];
+BOOKS.push(['Packet drops','drop',[
+ [function(){return D('computer',10,44,3)+D('phone',186,44,3)+L('M64 70H96M146 70H180','#1d1a2e',4)+S(100,52)+T(120,24,'DROPPED',15,'#c62828')},'A packet can get lost on the way. It breaks apart and never arrives. This is rare: 0.2% on each cable or Wi-Fi link.'],
+ [function(){return L('M34 92H206','#1d1a2e',6)+slider(45,36,112)+T(120,22,'DROP CHANCE',13)+T(120,116,'80% drop',14,'#c62828')},'Tap a cable or device and slide its drop chance up to 100%. Raised rates show in red on the canvas.'],
+ [function(){return btn(20,44,90,'Speed 1x')+btn(128,44,92,'Drops on')+A('hand',182,70,3)+T(120,22,'ON OR OFF',13)},'The Drops button beside Speed turns all dropping off. Your raised rates are kept for later.'],
+ [function(){return R(62,10,116,108,'#ffffff',' stroke="#1d1a2e" stroke-width="3"')+R(62,10,116,16,'#4a7fe0')+many(3,function(i){var h=[20,42,62][i];return R(78+i*32,94-h,22,h,['#3fae6a','#4a7fe0','#e5484d'][i],' stroke="#1d1a2e" stroke-width="2"')})+T(120,111,'PACKETS',12)},'Open the Packets app on a computer or phone to see what was sent, received and dropped nearby, and across the network.'],
+ [function(){return R(20,24,200,34,'#ffffff',' stroke="#c2620a" stroke-width="3" stroke-dasharray="7 5"')+S(30,28)+T(140,46,'Dropped ping',13,'#c2620a')+D('computer',20,72,3)+L('M76 96H136','#1d1a2e',4)+S(146,82)},'The Traffic log lists each drop and where it happened. Open one to watch it replay.'],
+ [function(){return A('mail',34,50,3)+L('M92 66H148','#1d1a2e',4,'6 6')+A('cross',106,52,3)+A('clock',158,40,4)+T(120,112,'TRY IT',14)},'Set one cable to 100%, then ping across it. A lost ping shows Request timed out. Set it back to 0 when done.']]]);
+more('Networking words',[pg('warn','PACKET LOSS','Some packets never arrive, often due to weak Wi-Fi, a bad cable or a busy device. Real networks usually notice and send again.')]);
 var bk=null,sp0=0,hb=document.getElementById('hbody');
 var HUE=['#ffd1dc','#ffe08a','#bfe3ff','#c9f0c4','#e2d1ff','#ffd0a8','#b8ece6','#f9c6f0','#ffb3a7','#d7e8a0','#ffcfe6','#c9f0c4'];
 BACK.push(BACK[0]);HUE.push('#bfe3ff');
+BACK.push(function(){return R(0,0,240,128,'#fdf0e4')+many(46,function(i){return R((i*67)%234,(i*41)%122,5,5,i%2?'#f0b98a':'#e8c9a8')})});HUE.push('#ffc9a3');
 function emblem(k,s){var r=ART[k],w=r[0].length,h=r.length,m=Math.max(w,h);return '<svg viewBox="0 0 '+m+' '+m+'" width="'+s+'" height="'+s+'" aria-hidden="true">'+px(r,(m-w)/2,(m-h)/2,1)+'</svg>'}
 function helpUI(){
   if(bk!==null)hb.style.setProperty('--c',HUE[bk]);
@@ -1580,17 +1789,38 @@ document.querySelectorAll('[data-ic]').forEach(function(e){e.innerHTML=ic(e.data
 themeUI();openWin('net');
 render();
 function broken(x,y){return '<g transform="translate('+x+' '+y+')" fill="#d62828" stroke="#4a0808" stroke-width="2"><path d="M-18 -11H-1L-6 -4L1 1L-4 11H-18Z" transform="rotate(-9)"/><path d="M5 -11H18V11H2L7 1L0 -4Z" transform="rotate(9)"/><path d="M-17 -10L-6 0M17 -10L7 0" stroke="#fff" fill="none"/></g>'}
-function logAdd(kind,list,status,why,sub,jump,c,lost){var e={id:logs.length+1,kind:kind,status:status,why:why||'',sub:sub||'',jump:jump===undefined?-1:jump,c:c||1,lost:lost,from:list[0].name,to:list.length>1?list[list.length-1].name:(status==='Delivered'?list[0].name:'?'),pts:list.map(function(n){return {x:n.x,y:n.y,type:n.type,name:n.name}})};logs.push(e);setTimeout(logUI);return e}
-var logSel=null,logT=0;
-function logLabel(e){return (e.kind==='ping'?'Ping':'Email')+': '+esc(e.from)+' → '+esc(e.to)}
-function badge(e){return '<b style="color:'+(e.status==='Failed'?'#d62828':e.status==='Delivered'?'var(--a2)':'inherit')+'">'+e.status+'</b>'}
+function logAdd(kind,list,status,why,sub,jump,c,lost){if(logs.length>=LOGMAX){logs.splice(0,logs.length);logSel=null;saveLive();toast('Traffic log reached '+LOGMAX+' entries and started over.')}var e={at:Date.now(),id:logs.length+1,kind:kind,status:status,why:why||'',sub:sub||'',jump:jump===undefined?-1:jump,c:c||1,lost:lost,from:list[0].name,to:list.length>1?list[list.length-1].name:(status==='Delivered'?list[0].name:'?'),pts:list.map(function(n){return {x:n.x,y:n.y,type:n.type,name:n.name}})};logs.push(e);setTimeout(logUI);return e}
+var logSel=null,logT=0,LOGMAX=200;
+/* export what the list shows as a plain text file, oldest first */
+function logExport(){
+  var rows=logs.filter(logShown);if(!rows.length)return;
+  var plain=function(t){return String(t).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&')};
+  var text='TRAFFIC.LOG, exported '+new Date().toLocaleString()+'\r\n'+rows.length+' entries\r\n\r\n'+rows.map(function(e){var t=e.ts||e.at,P=e.drop?e.drop.pts:e.pts;
+    return e.id+'. '+(t?'['+new Date(t).toLocaleString()+'] ':'')+plain(logLabel(e))+' | '+e.status+(e.why?' | '+e.why:'')+(e.sub?' | Subject: '+e.sub:'')+' | Path: '+(e.live?e.pathTxt:e.lost?'none':P.map(function(n){return n.name}).join(' > '))}).join('\r\n')+'\r\n';
+  var a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:'text/plain'})),d=new Date(),two=function(n){return ('0'+n).slice(-2)};
+  a.href=u;a.download='traffic_'+d.getFullYear()+two(d.getMonth()+1)+two(d.getDate())+'_'+two(d.getHours())+two(d.getMinutes())+'.log';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000);toast('Saved '+a.download);
+}
+document.addEventListener('click',function(e){if(e.target.closest('#lbody [data-export]'))logExport()});
+function logLabel(e){if(e.drop)return 'Dropped '+(e.kind==='ping'?(e.drop.reply?'ping reply':'ping'):'email')+': '+esc(e.drop.pts[0].name)+' → '+esc(e.drop.pts[e.drop.pts.length-1].name);return (e.kind==='ping'?'Ping':'Email')+': '+esc(e.from)+' → '+esc(e.to)}
+function badge(e){return '<b style="color:'+(e.status==='Failed'?'#d62828':e.status==='Dropped'?'#c2620a':e.status==='Delivered'?'var(--a2)':'inherit')+'">'+e.status+'</b>'}
 function logShown(e){return !e.live||Object.keys(peers||{}).some(function(k){return peers[k].email===e.peer.email})}
 function logDot(){var b=$('icons')&&$('icons').querySelector('[data-open=log]'),w=$('w-log'),open=w&&!w.hidden&&!w.classList.contains('min');if(open)logs.forEach(function(x){x.seen=1});var un=logs.some(function(x){return !x.seen&&logShown(x)});if(b){b.classList.toggle('nt',un);if(un)b.title='New traffic';else b.removeAttribute('title')}}
 setInterval(logDot,800);
 function logUI(){logDot();if(logSel&&!logShown(logSel))logSel=null;var e=logSel,b=$('lbody'),seenLogs=logs.filter(logShown);
-  if(!e){b.innerHTML='<h3>Traffic</h3>'+(seenLogs.length?'<div class="list">'+seenLogs.slice().reverse().map(function(x){return '<button class="lg1" data-log="'+x.id+'"><span>'+x.id+'. '+logLabel(x)+'</span>'+badge(x)+'</button>'}).join('')+'</div>':'<p class="m">No pings or emails yet. Send one from a computer or phone.</p>');return}
+  if(!e){b.innerHTML='<h3>Traffic</h3><div class="lgtop"><button class="lg1" data-export'+(seenLogs.length?'':' disabled')+'>Export log</button><span class="m">'+logs.length+' of '+LOGMAX+' entries</span></div>'+(seenLogs.length?'<div class="list">'+seenLogs.slice().reverse().map(function(x){return '<button class="lg1'+(x.drop?' dropped':'')+'" data-log="'+x.id+'"><span>'+x.id+'. '+logLabel(x)+(x.drop?'<small>'+esc(x.why)+'</small>':'')+'</span>'+badge(x)+'</button>'}).join('')+'</div>':'<p class="m">No pings or emails yet. Send one from a computer or phone.</p>');return}
   b.innerHTML='<button class="lg1" data-log="0">Back to list</button><h3>'+logLabel(e)+'</h3>'+liveInfo(e)+(e.sub?'<p>Subject: '+esc(e.sub)+'</p>':'')+'<svg id="lsvg"></svg><p>Status: '+badge(e)+' '+esc(e.why)+'</p><p>'+(e.live?'Path: '+esc(e.pathTxt):e.lost?'No working path':'Path: '+e.pts.map(function(p){return esc(p.name)}).join(' → ')+(e.jump>=0?' (crosses the internet)':''))+'</p>';drawLog()}
+/* replay of a dropped packet: travel to the exact spot, then shatter */
+function drawDrop(e,s){var D=e.drop,P=D.pts,xs=P.map(function(p){return p.x}),ys=P.map(function(p){return p.y}),a0=Math.min.apply(0,xs),a1=Math.max.apply(0,xs),b0=Math.min.apply(0,ys),b1=Math.max.apply(0,ys),w=Math.max(240,a1-a0+120),ht=Math.max(170,b1-b0+130),o='',i;
+  s.setAttribute('viewBox',((a0+a1-w)/2)+' '+(b0-70)+' '+w+' '+ht);
+  var at=D.k+D.u,ms=(Date.now()-logT)%4200,f=at*Math.min(1,ms/2200);
+  for(i=1;i<P.length;i++){var lost=i-1>=at;o+='<line x1="'+P[i-1].x+'" y1="'+P[i-1].y+'" x2="'+P[i].x+'" y2="'+P[i].y+'" stroke="var(--s'+e.c+')" stroke-width="5"'+(lost?' opacity=".3"':'')+(lost||i-1===D.jump?' stroke-dasharray="3 9"':'')+'/>'}
+  P.forEach(function(p){o+='<g transform="translate('+(p.x-24)+' '+(p.y-24)+')">'+icon(p.type)+'</g><text class="lbl" x="'+p.x+'" y="'+(p.y+40)+'" text-anchor="middle">'+esc(p.name)+'</text>'});
+  var k=Math.min(P.length-2,Math.floor(f)),u=f-k,x=P[k].x+(P[k+1].x-P[k].x)*u,y=P[k].y+(P[k+1].y-P[k].y)*u;
+  o+=ms<2200?envelope(x,y,e.c):shatter({x:x,y:y,c:e.c,t:Math.max(1,4000-ms)});
+  s.innerHTML=o}
 function drawLog(){var e=logSel,s=$('lsvg');if(!e||!s||$('w-log').hidden)return;
+  if(e.drop)return drawDrop(e,s);
   var P=e.pts,xs=P.map(function(p){return p.x}),ys=P.map(function(p){return p.y}),x0=Math.min.apply(0,xs)-60,y0=Math.min.apply(0,ys)-70,w=Math.max(240,Math.max.apply(0,xs)+60-x0),ht=Math.max(150,Math.max.apply(0,ys)+60-y0);
   x0=(Math.min.apply(0,xs)+Math.max.apply(0,xs)-w)/2;s.setAttribute('viewBox',x0+' '+y0+' '+w+' '+ht);
   var o='',i;for(i=1;i<P.length;i++)o+='<line x1="'+P[i-1].x+'" y1="'+P[i-1].y+'" x2="'+P[i].x+'" y2="'+P[i].y+'" stroke="var(--s'+e.c+')" stroke-width="5"'+(e.lost||i-1===e.jump?' stroke-dasharray="3 9"':'')+'/>';
@@ -1610,6 +1840,7 @@ logUI();/* terminal suggestions */
 function sugg(){var box=$('sug'),inp=$('tcmd'),n=node(osId);if(!box||!inp||!n)return;
   var all=['help','ips','ipconfig','clear'].concat(nodes.filter(function(x){return x!==n&&x.type!=='switch'&&x.type!=='tap'&&vis(x)&&x.addr&&reach(n,x)}).map(function(x){return 'ping '+x.name}));
   if(all.length===4)all.push('ping ');
+  all.push('ping -i 5 all','stop');
   var q=inp.value.toLowerCase();
   box.innerHTML=all.filter(function(c){return c.toLowerCase().indexOf(q)===0&&c.toLowerCase()!==q}).map(function(c){return '<button data-sug="'+esc(c)+'">'+esc(c)+'</button>'}).join('')}
 os.addEventListener('input',function(e){if(e.target.id==='tcmd')sugg()});
@@ -2229,10 +2460,10 @@ var TESTNETS=[
 ];
 function loadNets(){return loadJ('nb-nets').filter(function(x){return x&&typeof x.file==='string'&&x.data&&Array.isArray(x.data.nodes)&&Array.isArray(x.data.links)})}
 function snap(){var W=Math.max.apply(0,[wrap.clientWidth||600].concat(nodes.map(function(n){return n.x+62}))),H=Math.max.apply(0,[wrap.clientHeight||300].concat(nodes.map(function(n){return n.y+72}))),ww=Math.max(1,W-124),hh=Math.max(1,H-110);
-  return {v:1,nodes:nodes.map(function(n){var o={id:n.id,type:n.type,fwd:n.fwd,hub:n.hub,px:n.x,py:n.y,nx:+((n.x-62)/ww).toFixed(4),ny:+((n.y-38)/hh).toFixed(4),name:n.name};
+  return {v:1,loss:BASE,nodes:nodes.map(function(n){var o={id:n.id,type:n.type,fwd:n.fwd,hub:n.hub,px:n.x,py:n.y,nx:+((n.x-62)/ww).toFixed(4),ny:+((n.y-38)/hh).toFixed(4),name:n.name};if(n.loss)o.loss=n.loss;
     if(n.type==='router'){o.prefix=n.prefix;o.ds=n.ds;o.de=n.de;o.max=n.max;o.internet=n.internet}
     else if(n.type!=='switch'){o.mode=n.mode;o.ip=n.ip;if(n.fw)o.fw={mode:n.fw.mode,rules:n.fw.rules.slice(),hidden:!!n.fw.hidden,on:fwOn(n.fw)}}
-    return o}),links:links.map(function(l){return {a:l.a,b:l.b,kind:l.kind,off:!!l.off}})}}
+    return o}),links:links.map(function(l){return {a:l.a,b:l.b,kind:l.kind,off:!!l.off,loss:l.loss||0}})}}
 function loadNetData(d){var W=wrap.clientWidth||600,H=wrap.clientHeight||300,ww=Math.max(1,W-124),hh=Math.max(1,H-110),ids={},mx=0;
   stopPings();closeOS();closeChooser();
   nodes=[];links=[];sims=[];drops=[];fx.innerHTML='';sel=null;selType=null;linkFrom=null;pkey='';counts={router:0,switch:0,computer:0,phone:0};
@@ -2241,9 +2472,10 @@ function loadNetData(d){var W=wrap.clientWidth||600,H=wrap.clientHeight||300,ww=
     if(q.type==='router'){if(q.prefix&&okPrefix(q.prefix))n.prefix=q.prefix;if(q.ds)n.ds=q.ds;if(q.de)n.de=q.de;if(q.max)n.max=q.max;n.internet=q.internet!==false}
     else if(q.type!=='switch'){n.mode=q.mode==='manual'?'manual':'auto';n.ip=q.ip||'';var f=q.fw||{};n.fw={mode:f.mode==='white'?'white':'black',rules:(f.rules||[]).filter(function(r){return !validRule(String(r))}).slice(0,30),hidden:!!f.hidden};n.fw.on=typeof f.on==='boolean'?f.on:n.fw.rules.length>0;n.inbox=[];n.term=[]}
     if(+q.px>0&&+q.py>0){n.x=+q.px;n.y=+q.py}
-    if(typeof q.fwd==='boolean')n.fwd=q.fwd;if(q.hub)n.hub=true;
+    if(typeof q.fwd==='boolean')n.fwd=q.fwd;if(q.hub)n.hub=true;n.loss=Math.max(0,Math.min(100,+q.loss||0));
     ids[n.id]=1;mx=Math.max(mx,n.id);counts[n.type]++;nodes.push(n)});
-  d.links.forEach(function(l){if(ids[l.a]&&ids[l.b]&&l.a!==l.b)links.push({id:0,a:l.a,b:l.b,kind:l.kind==='wireless'?'wireless':'wired',off:!!l.off})});
+  d.links.forEach(function(l){if(ids[l.a]&&ids[l.b]&&l.a!==l.b)links.push({id:0,a:l.a,b:l.b,kind:l.kind==='wireless'?'wireless':'wired',off:!!l.off,loss:Math.max(0,Math.min(100,+l.loss||0))})});
+  BASE=typeof d.loss==='number'?Math.max(0,Math.min(20,d.loss)):0.2;LS={sent:0,ok:0,drop:0};
   uid=mx+1;links.forEach(function(l){l.id=uid++});
   tool='select';$('scroll').scrollTo(0,0);fit();render()}
 var nfMode='';
